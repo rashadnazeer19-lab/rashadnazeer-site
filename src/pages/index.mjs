@@ -1,9 +1,25 @@
-export default ({ SITE, listings, listingCard, icon, ld, PERSON, settings, esc }) => {
-  const networks = ['Walmart Connect', 'Roundel · Target', 'Instacart', 'Amazon Ads', 'DoorDash', 'Kroger Precision Marketing', "Sam's Club MAP", 'Criteo · Albertsons'];
-  const latest = listings.slice(0, 3);
+import { WINS, QUOTES, CAREER, CERTS, MARKETS, PORTFOLIO } from '../data.mjs';
+
+export const winCard = (w, i, esc) => `<article class="case win reveal" style="--d:${(i % 3) * 0.08}s">
+  <span class="tag">${esc(w.tag)}</span>
+  <div class="win-big"><b>${esc(w.big)}</b><span>${esc(w.bigLabel)}</span></div>
+  <h3>${esc(w.title)}</h3>
+  <ul>${w.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
+  <p class="why"><strong>Why it worked:</strong> ${esc(w.why)}</p>
+</article>`;
+
+export const quoteCard = (q, i, esc) => `<figure class="quote reveal" style="--d:${(i % 3) * 0.08}s">
+  <blockquote>“${esc(q.q)}”</blockquote>
+  <figcaption><strong>${esc(q.n)}</strong><span>${esc(q.r)}</span></figcaption>
+</figure>`;
+
+export default ({ SITE, icon, ld, PERSON, settings, esc }) => {
+  const networks = ['Walmart Connect', 'Instacart', 'Roundel · Target', 'Ibotta', 'Kroger Precision Marketing', "Sam's Club MAP", 'Amazon Ads', 'DoorDash', 'Criteo · Albertsons', 'H-E-B', 'Gopuff'];
+  const academy = settings.academy_name || 'Practical AI Academy';
+  const hire = 'Hi Rashad, I found you on rashadnazeer.lk and would like to talk about retail media for my brand.';
   return {
-    title: 'Rashad Nazeer — Retail Media, Sri Lanka Property & AI Training',
-    description: 'Rashad Nazeer is a Kandy-based retail media manager for US brands, a property partner for Sri Lankans in the Gulf, and a practical AI trainer.',
+    title: 'Rashad Nazeer — Retail Media Manager for US Brands (Walmart, Target, Instacart)',
+    description: 'Rashad Nazeer runs retail media for US consumer brands on Walmart Connect, Roundel, Instacart, Amazon, Kroger and more. Real results, five markets, open to freelance work.',
     path: '/',
     active: '',
     schema: ld({ '@graph': [PERSON, { '@type': 'WebSite', '@id': `${SITE}/#website`, name: 'Rashad Nazeer', url: `${SITE}/`, publisher: { '@id': `${SITE}/#rashad` } }] }),
@@ -11,21 +27,21 @@ export default ({ SITE, listings, listingCard, icon, ld, PERSON, settings, esc }
 <section class="hero">
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <p class="eyebrow reveal">Kandy, Sri Lanka</p>
-      <h1 class="h-display reveal" style="--d:.05s">Rashad Nazeer</h1>
-      <p class="rotator reveal" style="--d:.1s" data-rotate='["grow US brands with retail media.","help families abroad buy property back home.","teach people to get real work done with AI."]'>I <span class="word">grow US brands with retail media.</span></p>
-      <p class="lead reveal" style="--d:.15s">By day I run retail media for US consumer brands across eight networks. Alongside that, I help Sri Lankans in the Gulf buy property at home with confidence, and I teach practical AI to people who want to save hours every week.</p>
-      <div class="btns reveal" style="--d:.2s">
-        <a class="btn btn-primary" href="#work">See what I do ${icon('arrow')}</a>
-        <a class="btn btn-outline" href="/real-estate">Find a property</a>
+      <p class="eyebrow reveal">Rashad Nazeer · Retail media manager</p>
+      <h1 class="h1 reveal" style="--d:.05s">Retail media that wins <em class="accent">new customers</em>, not just clicks.</h1>
+      <p class="lead reveal" style="--d:.1s">In 2026 I managed $12.7M in retail media for 9 consumer brands across 11 networks, from Walmart and Instacart to Target and Kroger. My rule: grow new customers and prove the lift on total sales.</p>
+      <div class="btns reveal" style="--d:.15s">
+        <a class="btn btn-primary" data-wa="${esc(hire)}" href="#contact">Hire me for retail media ${icon('arrow')}</a>
+        <a class="btn btn-outline" href="#results">See results</a>
       </div>
+      <p class="hero-note reveal" style="--d:.2s">Open to freelance and consulting work · Usually replies within a day</p>
     </div>
     <div class="portrait reveal" style="--d:.1s">
       <div class="arch-line" aria-hidden="true"></div>
       <div class="arch" aria-hidden="true"></div>
       <img src="/images/brand/rashad-portrait-800.webp" srcset="/images/brand/rashad-portrait-480.webp 480w, /images/brand/rashad-portrait-800.webp 800w" sizes="(max-width: 900px) 380px, 460px" width="800" height="1346" alt="Rashad Nazeer in a dark blazer, smiling" fetchpriority="high">
-      <div class="chip-float chip-a"><span class="dot">${icon('chart')}</span><span><b data-count="8">8</b>retail media networks</span></div>
-      <div class="chip-float chip-b"><span class="dot">${icon('globe')}</span><span><b>Kandy ↔ Gulf</b>property, on the ground</span></div>
+      <div class="chip-float chip-a"><span class="dot">${icon('chart')}</span><span><b>$33M</b>attributed sales in 2026</span></div>
+      <div class="chip-float chip-b"><span class="dot">${icon('globe')}</span><span><b>$12.7M</b>ad spend managed this year</span></div>
     </div>
   </div>
 </section>
@@ -37,56 +53,94 @@ export default ({ SITE, listings, listingCard, icon, ld, PERSON, settings, esc }
   </div>
 </div>
 
-<section class="section" id="work" aria-labelledby="work-h">
+
+<section class="section-sm dark" aria-labelledby="yr-h">
   <div class="wrap">
-    <div class="section-head">
-      <div><p class="eyebrow reveal">What I do</p><h2 id="work-h" class="h2 reveal">Three ways I can help</h2></div>
-      <p class="lead reveal">Different audiences, same approach: get to the numbers, keep it simple, and stay reachable on WhatsApp.</p>
-    </div>
-    <div class="grid-3">
-      <a class="card reveal" href="/marketing"><span class="num">01</span><span class="icon">${icon('chart')}</span><h3>Performance Marketing</h3><p>Retail media for US CPG brands on Walmart, Target, Instacart, Amazon, DoorDash, Kroger and more. Plans, pacing and reports that explain the why.</p><span class="more">View my work <span>→</span></span></a>
-      <a class="card reveal" style="--d:.08s" href="/real-estate"><span class="num">02</span><span class="icon">${icon('home')}</span><h3>Real Estate</h3><p>Land, homes and commercial property in Kandy and across Sri Lanka for families in the UAE, Qatar, Saudi Arabia and beyond. Video viewings and checks before you pay.</p><span class="more">Browse properties <span>→</span></span></a>
-      <a class="card reveal" style="--d:.16s" href="/ai-academy"><span class="num">03</span><span class="icon">${icon('spark')}</span><h3>AI Academy</h3><p>Free live webinars and a 6-week course on using ChatGPT, Claude and Gemini to solve real problems at work and in business. No coding needed.</p><span class="more">See the syllabus <span>→</span></span></a>
-    </div>
+    <p class="eyebrow reveal">2026 in numbers · ${esc(PORTFOLIO.period)}</p>
+    <h2 id="yr-h" class="h2 reveal" style="max-width:760px">9 brands. 11 retail networks. One year.</h2>
+    <div class="stats stats-4 reveal">${PORTFOLIO.totals.map(([b, l]) => `<div class="stat"><b>${esc(b)}</b><span>${esc(l)}</span></div>`).join('')}</div>
+    <p class="reveal" style="margin-top:28px"><a class="link-arrow" href="/marketing#portfolio">See the brand-by-brand breakdown <span>→</span></a></p>
   </div>
 </section>
 
-${latest.length ? `<section class="section ivory" aria-labelledby="props-h">
+<section class="section" id="results" aria-labelledby="res-h">
   <div class="wrap">
     <div class="section-head">
-      <div><p class="eyebrow reveal">On the market</p><h2 id="props-h" class="h2 reveal">Properties I'm handling now</h2></div>
-      <a class="link-arrow reveal" href="/real-estate#listings">All properties <span>→</span></a>
+      <div><p class="eyebrow reveal">Results · 2026</p><h2 id="res-h" class="h2 reveal">I don't chase ROAS. I chase new customers.</h2></div>
+      <p class="lead reveal">Real numbers from brands I manage today. Names are kept private, the results aren't.</p>
     </div>
-    <div class="listings">${latest.map(listingCard).join('\n')}</div>
+    <div class="grid-3 wins">${WINS.map((w, i) => winCard(w, i, esc)).join('\n')}
+      <a class="case win win-cta reveal" style="--d:.16s" data-wa="${esc(hire)}" href="#contact">
+        <span class="tag">Your brand</span>
+        <h3>Want this for your brand?</h3>
+        <p>Send me your retailers and monthly budget. I'll reply with the first three things I'd change, free.</p>
+        <span class="more">Ask for a free audit <span>→</span></span>
+      </a>
+    </div>
+    <p class="reveal" style="margin-top:36px"><a class="link-arrow" href="/marketing">How I work and what I offer <span>→</span></a></p>
   </div>
-</section>` : ''}
+</section>
 
-<section class="section" aria-labelledby="about-h">
-  <div class="wrap split">
-    <div class="headshot reveal"><img src="/images/brand/rashad-headshot-480.webp" width="480" height="480" alt="Portrait of Rashad Nazeer" loading="lazy"></div>
+<section class="section ivory" aria-labelledby="q-h">
+  <div class="wrap">
+    <div class="section-head">
+      <div><p class="eyebrow reveal">What people say</p><h2 id="q-h" class="h2 reveal">From people I've worked with</h2></div>
+      <a class="link-arrow reveal" href="${esc(settings.linkedin || '#')}" target="_blank" rel="noopener">All recommendations on LinkedIn <span>→</span></a>
+    </div>
+    <div class="grid-3 quotes">${QUOTES.slice(0, 3).map((q, i) => quoteCard(q, i, esc)).join('\n')}</div>
+  </div>
+</section>
+
+<section class="section" id="about" aria-labelledby="about-h">
+  <div class="wrap split" style="align-items:start">
+    <div>
+      <div class="headshot reveal"><img src="/images/brand/rashad-headshot-480.webp" width="480" height="480" alt="Portrait of Rashad Nazeer" loading="lazy"></div>
+      <div class="chips reveal" style="margin-top:28px">${MARKETS.map((m) => `<span class="chip">${esc(m)}</span>`).join('')}</div>
+    </div>
     <div>
       <p class="eyebrow reveal">About</p>
       <h2 id="about-h" class="h2 reveal">Hi, I'm Rashad.</h2>
       <div class="prose reveal" style="margin-top:22px">
-        <p>I live in Gelioya, just outside Kandy, and work US hours for American consumer brands. I like turning messy problems into simple systems that make money, whether that's a campaign, a property deal or a workflow someone runs with AI.</p>
+        <p>I've run paid media in five markets: Sri Lanka, India, Malaysia and Singapore, Qatar, and now the US. After Qatar I came home to Gelioya, just outside Kandy, to work with fast-moving US brands at Good Peeps. It proved something I care about: you can do world-class work from Sri Lanka.</p>
+        <p>The people I work with say the same thing about me: I make complicated marketing simple. That's also why I'm building an AI academy on the side.</p>
       </div>
       <ol class="timeline reveal" style="margin-top:32px">
-        <li><strong>Worked in Qatar</strong><span>Before moving back home to Sri Lanka.</span></li>
-        <li><strong>Senior Retail Media Account Manager, Good Peeps</strong><span>US CPG brands across eight retail media networks.</span></li>
-        <li><strong>Director, Global Axon</strong><span>Connecting Sri Lankan talent with international teams.</span></li>
-        <li><strong>Co-founder, Tropik Lanka</strong><span>Travel experiences across Sri Lanka.</span></li>
+        ${CAREER.map(([when, role, what]) => `<li><em class="when">${esc(when)}</em><strong>${esc(role)}</strong><span>${esc(what)}</span></li>`).join('\n        ')}
       </ol>
+      <p class="eyebrow reveal" style="margin-top:12px">Education &amp; certifications</p>
+      <div class="chips reveal" style="margin-top:14px">${CERTS.map((c) => `<span class="chip">${esc(c)}</span>`).join('')}</div>
     </div>
+  </div>
+</section>
+
+<section class="section dark" aria-labelledby="ac-h">
+  <div class="wrap split">
+    <div>
+      <p class="eyebrow reveal">On the side · ${esc(academy)}</p>
+      <h2 id="ac-h" class="h2 reveal">I taught my cousin to run his website with AI. No developer.</h2>
+      <p class="lead reveal" style="margin-top:18px">He tells the AI what to change, it updates the code on GitHub, and the site goes live. Now I'm turning that into a video course for Sri Lankan business owners, professionals and students.</p>
+      <div class="btns reveal" style="margin-top:30px">
+        <a class="btn btn-gold" data-wa="Hi Rashad, please add me to the ${esc(academy)} waitlist." href="#">Join the waitlist on WhatsApp</a>
+        <a class="btn btn-ghost-light" href="/ai-academy">See the course</a>
+      </div>
+    </div>
+    <ul class="checks reveal">
+      <li>${icon('check')}<span>Video lessons in English, learn at your pace</span></li>
+      <li>${icon('check')}<span>Write, sell and market with ChatGPT, Claude and Gemini</span></li>
+      <li>${icon('check')}<span>Build and update your own website, no coding</span></li>
+      <li>${icon('check')}<span>Finish by building your own AI personal assistant</span></li>
+    </ul>
   </div>
 </section>
 
 <section class="section-sm">
   <div class="wrap">
     <div class="cta-band reveal">
-      <div><h2>Let's talk.</h2><p>Brand, buyer or learner: WhatsApp is the fastest way to reach me. I usually reply the same day.</p></div>
+      <div><h2>Let's grow your brand.</h2><p>Tell me your retailers and budget on WhatsApp. I'll reply within a day with what I'd do first.</p></div>
       <div class="btns">
-        <a class="btn btn-light" data-wa="Hi Rashad, I found you on rashadnazeer.lk" href="#">WhatsApp me</a>
-        ${settings.email ? `<a class="btn btn-ghost-light" href="mailto:${esc(settings.email)}">${esc(settings.email)}</a>` : ''}
+        <a class="btn btn-light" data-wa="${esc(hire)}" href="#">WhatsApp me</a>
+        ${settings.email ? `<a class="btn btn-ghost-light" href="mailto:${esc(settings.email)}">Email</a>` : ''}
+        ${settings.linkedin ? `<a class="btn btn-ghost-light" href="${esc(settings.linkedin)}" target="_blank" rel="noopener">LinkedIn</a>` : ''}
       </div>
     </div>
   </div>

@@ -113,5 +113,7 @@ collections:
           - { label: Calendly / booking link, name: calendly, widget: string, required: false }
           - { label: Webinar title, name: webinar_title, widget: string, required: false }
           - { label: Next webinar date & time (Sri Lanka time), name: webinar_datetime, widget: datetime, required: false }
-          - { label: Cohort price, name: cohort_price, widget: string, required: false, hint: "e.g. LKR 15,000 or USD 49" }
+          - { label: Course price, name: cohort_price, widget: string, required: false, hint: "e.g. LKR 15,000 or USD 49" }
           - { label: Next cohort starts, name: cohort_start, widget: string, required: false, hint: "e.g. January 2027" }
+          - { label: AI Academy name, name: academy_name, widget: string, required: false, hint: "e.g. Practical AI Academy" }
+          - { label: Cloudflare Web Analytics token, name: cf_analytics_token, widget: string, required: false, hint: "From Cloudflare → Web Analytics → your site → JS snippet token" }
