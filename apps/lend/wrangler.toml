@@ -1,0 +1,18 @@
+# Cloudflare Pages project for lend.rashadnazeer.lk — see README.md for first-time setup.
+name = "rashadnazeer-lend"
+pages_build_output_dir = "public"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lend"
+# Replace with the id printed by `npx wrangler d1 create lend` (README step 2).
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "DOCS"
+bucket_name = "lend-docs"
+
+# Sign-in settings are Cloudflare secrets, not committed here (README step 5):
+#   ACCESS_TEAM_DOMAIN, ACCESS_AUD, ALLOWED_EMAILS
