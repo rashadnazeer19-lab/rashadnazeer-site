@@ -35,6 +35,12 @@ Local data lives in `apps/lend/.wrangler/` (not committed).
   `rashadnazeer-lend.pages.dev` and `*.rashadnazeer-lend.pages.dev`; policy "Only Rashad" allows rashadnazeer19@gmail.com.
 - Secrets on the Pages project: `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `ALLOWED_EMAILS`.
 
+## Install on your phone
+Open lend.rashadnazeer.lk, sign in, then:
+- **Android (Chrome):** tap **Install app** at the top (or ⋮ → Install app).
+- **iPhone (Safari):** tap **Install app** for the steps: Share → Add to Home Screen.
+It opens full-screen from its own icon. `public/sw.js` lets it install and open offline; it never stores money data. The manifest is loaded with `crossorigin="use-credentials"` so the phone sends the Access sign-in cookie when fetching it; no Access bypass rule is needed.
+
 ## Deploying changes
 Pushing to GitHub does **not** update Lend. After a change:
 ```bash

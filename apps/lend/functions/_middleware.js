@@ -55,8 +55,12 @@ const deny = (status, msg) => new Response(msg, {
   headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' },
 });
 
+// Files a phone needs to install the app. They hold no data, and phones fetch them without the sign-in cookie.
+const PUBLIC = new Set(['/manifest.webmanifest', '/sw.js', '/favicon.svg', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png', '/robots.txt']);
+
 export async function onRequest(context) {
   const { request, env, next, data } = context;
+  if (request.method === 'GET' && PUBLIC.has(new URL(request.url).pathname)) return next();
 
   // Local development only: `.dev.vars` sets LOCAL_DEV=true. Never set it in Cloudflare.
   if (env.LOCAL_DEV === 'true') {

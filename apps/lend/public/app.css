@@ -47,6 +47,11 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .brand-name { font: 600 20px/1 var(--serif); }
 .private { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px 3px 7px; margin-left: 2px; }
 .private svg { width: 13px; height: 13px; }
+.bar-tools { display: flex; align-items: center; gap: 6px; }
+.install-btn { display: inline-flex; align-items: center; gap: 6px; border: 0; cursor: pointer; background: var(--emerald); color: #fff; font-weight: 600; font-size: 14px; padding: 8px 14px; border-radius: 999px; box-shadow: 0 4px 12px rgba(11,93,69,.22); }
+.install-btn[hidden] { display: none; }
+.install-btn svg { width: 16px; height: 16px; }
+.ios-steps { margin: 0 0 18px; padding-left: 20px; color: var(--body); display: grid; gap: 8px; }
 .icon-btn { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; color: var(--body); background: transparent; border: 0; cursor: pointer; text-decoration: none; transition: background .2s; }
 .icon-btn:hover { background: var(--line-2); color: var(--ink); }
 

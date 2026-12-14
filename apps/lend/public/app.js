@@ -601,5 +601,31 @@
     if (e.target.id === 'q') { state.query = e.target.value; drawPeople(); }
   });
 
+  // ---------- install as an app ----------
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {});
+  const installBtn = $('#install');
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; if (!standalone) installBtn.hidden = false; });
+  window.addEventListener('appinstalled', () => { installBtn.hidden = true; deferredPrompt = null; toast('Lend is on your home screen'); });
+  if (isIOS && !standalone) installBtn.hidden = false;
+  installBtn.addEventListener('click', async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice.catch(() => {});
+      deferredPrompt = null;
+      installBtn.hidden = true;
+      return;
+    }
+    openSheet(`${head('Add Lend to your home screen')}
+      <ol class="ios-steps">
+        <li>Tap the <b>Share</b> button in Safari (the square with an arrow).</li>
+        <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
+        <li>Tap <b>Add</b>. Lend opens full-screen from its own icon.</li>
+      </ol>
+      <div class="sheet-foot"><button type="button" class="btn btn-primary" data-act="close">Got it</button></div>`, async () => {});
+  });
+
   route();
 })();
