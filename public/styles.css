@@ -391,6 +391,9 @@ a.card:hover .more span { transform: translateX(5px); }
 .footer-brand .brand { color: #fff; }
 .footer-bottom { border-top: 1px solid rgba(255,255,255,.1); }
 .footer-bottom .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-top: 22px; padding-bottom: 22px; font-size: 14px; }
+.foot-private { display: inline-flex; align-items: center; gap: 5px; color: inherit; opacity: .75; text-decoration: none; }
+.foot-private:hover { opacity: 1; color: var(--gold-light); }
+.foot-private svg { width: 13px; height: 13px; }
 @media (max-width: 860px) { .footer-grid { grid-template-columns: 1fr 1fr; } .footer-brand { grid-column: span 2; } }
 
 /* floating whatsapp */

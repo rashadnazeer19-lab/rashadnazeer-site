@@ -24,4 +24,4 @@ Fraunces (serif headings) + Inter (body). 20px radius, pill buttons, soft shadow
 Writing style: plain, short sentences, concrete numbers, no hype.
 
 ## Subprojects
-- **`apps/lend/`** — private tracker for money lent to and borrowed from friends (each loan has `direction`: lent/borrowed), meant for its own subdomain (lend.rashadnazeer.lk). Personal use only: never linked from the public site or listed in the sitemap. See `apps/lend/README.md`.
+- **`apps/lend/`** — private tracker for money lent to and borrowed from friends (each loan has `direction`: lent/borrowed), meant for its own subdomain (lend.rashadnazeer.lk). Personal use only: the only link to it is a small lock "Lend" in the footer bottom bar (user asked for it, 14 Dec 2026, to open it on the phone); keep it out of the sitemap and nav. See `apps/lend/README.md`.

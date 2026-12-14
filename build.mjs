@@ -176,7 +176,7 @@ const footer = () => `<footer class="site-footer" id="contact">
       ${settings.facebook ? `<li><a href="${esc(settings.facebook)}" rel="me noopener" target="_blank">Facebook</a></li>` : ''}
     </ul></div>
   </div>
-  <div class="footer-bottom"><div class="wrap"><span>© <span data-year>${new Date().getFullYear()}</span> Rashad Nazeer · rashadnazeer.lk</span><span>Made in Kandy</span></div></div>
+  <div class="footer-bottom"><div class="wrap"><span>© <span data-year>${new Date().getFullYear()}</span> Rashad Nazeer · rashadnazeer.lk</span><a class="foot-private" href="https://lend.rashadnazeer.lk/" rel="nofollow" title="Private: owner sign-in only"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Lend</a><span>Made in Kandy</span></div></div>
 </footer>
 <a class="wa-float" data-wa="Hi Rashad, I found you on rashadnazeer.lk" href="#" aria-label="Chat on WhatsApp">${waIcon}</a>`;
 
