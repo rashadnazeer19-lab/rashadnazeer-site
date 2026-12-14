@@ -6,8 +6,7 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "lend"
-# Replace with the id printed by `npx wrangler d1 create lend` (README step 2).
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "9801f548-378d-49a0-abdc-ba7648bacd7b"
 migrations_dir = "migrations"
 
 [[r2_buckets]]
