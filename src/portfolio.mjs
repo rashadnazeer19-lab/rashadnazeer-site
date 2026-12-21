@@ -148,6 +148,15 @@ export default (ctx) => {
     <div class="pf-body">${inner}</div>
   </div>`;
 
+  // Real ad-account screenshots, with client details covered in the image itself.
+  const shotsFor = (c) => (c.shots?.length ? `<div class="pf-shots">
+      <p class="pf-shots-h reveal">${icon('shield')}<span><strong>From the ad accounts.</strong> Real screenshots, with client names and account details covered. Click any screenshot to see it full size.</span></p>
+      <div class="pf-shot-grid">${c.shots.map((s) => `<figure class="pf-shot${s.wide ? ' wide' : ''} reveal">
+        <a href="/images/portfolio/${s.src}" target="_blank" rel="noopener" aria-label="Open full size: ${esc(s.title)}"><img src="/images/portfolio/${s.src}" alt="Screenshot: ${esc(s.title)}" width="1600" height="${s.h}" loading="lazy"></a>
+        <figcaption><strong>${esc(s.title)}</strong><span>${esc(s.caption)}</span></figcaption>
+      </figure>`).join('')}</div>
+    </div>` : '');
+
   const casePage = (c, i) => {
     const prev = D.CASES[(i - 1 + D.CASES.length) % D.CASES.length];
     const next = D.CASES[(i + 1) % D.CASES.length];
@@ -184,7 +193,7 @@ export default (ctx) => {
     ${block('02', 'The insight', `<div class="prose reveal pf-insight">${ps(c.insight)}</div>`)}
     ${block('03', 'The approach', `<div class="prose reveal">${ps(c.approach)}</div>${visualsFor(c, 'approach')}`)}
     ${block('04', 'Execution', `<ul class="checks reveal">${c.execution.map((x) => `<li>${icon('check')}<span>${esc(x)}</span></li>`).join('')}</ul>${visualsFor(c, 'execution')}`)}
-    ${block('05', 'The outcome', `<div class="prose reveal">${ps(c.outcome)}</div>${visualsFor(c, 'outcome')}`)}
+    ${block('05', 'The outcome', `<div class="prose reveal">${ps(c.outcome)}</div>${visualsFor(c, 'outcome')}${shotsFor(c)}`)}
     ${block('06', 'Why it matters for you', `<p class="pf-relevance reveal">${esc(c.relevance)}</p><p class="pf-evidence reveal">${icon('shield')}<span>${esc(c.evidence)}</span></p>`)}
   </div>
 </section>

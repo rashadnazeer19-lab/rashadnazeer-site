@@ -191,7 +191,17 @@ export const CASES = [
       'Lookalikes built from past racers and past participants, tested against retargeting on the same campaign.',
       'Decisions logged with the evidence, the window and the change, so the next review could check them.',
     ],
-    outcome: 'Budget moved toward the audiences with proven purchase intent at no extra cost. The table below is the decision log from one review day, 27 February 2025.',
+    outcome: [
+      'Budget moved toward the audiences with proven purchase intent at no extra cost. The table below is the decision log from one review day, 27 February 2025.',
+      'The screenshots after it come from the ad accounts I worked in. They show the scale this ran at: $1.15M of Meta spend on the US account from 1 January to 15 April 2025, returning 3.37× in purchase value.',
+    ],
+    shots: [
+      { src: 'spartan-us-2025.jpg', h: 730, wide: true, title: 'Meta Ads Manager · US account · 1 Jan – 15 Apr 2025', caption: '$1,150,921 spent across the account’s campaigns: 27,537 purchases, $3,880,991 in purchase value, 3.37× purchase ROAS overall.' },
+      { src: 'spartan-us-retargeting.jpg', h: 601, wide: true, title: 'Meta Ads Manager · US retargeting campaign · 24 Mar – 22 Apr 2025', caption: 'One retargeting campaign split into ad sets by age group and recency (7-day and 8+ day visitors), plus a pass-holder lookalike, the email list and social engagers: 3,116 purchases, $389,659 in purchase value, 12.86× ROAS. Retargeting returns run high because these people already know the brand.' },
+      { src: 'spartan-ca-30d.jpg', h: 738, title: 'Meta Ads Manager · Canada · 24 Mar – 22 Apr 2025', caption: '$10,213 spent, 477 purchases, $66,522 in purchase value, 6.51× ROAS.' },
+      { src: 'spartan-uk-30d.jpg', h: 744, title: 'Meta Ads Manager · United Kingdom · 24 Mar – 22 Apr 2025', caption: '£10,066 spent, 361 purchases, 3.11× purchase ROAS.' },
+      { src: 'spartan-tiktok-30d.jpg', h: 677, title: 'TikTok Ads Manager · US · 24 Mar – 22 Apr 2025', caption: '$4,208 spent on three active campaigns: 111 conversions and $13,018 in website order value, about 3.1×.' },
+    ],
     relevance: 'Anyone selling against a deadline (events, launches, seasonal sales, course intakes) has the same problem. Read intent by audience and recency, and move money while it still matters.',
     visuals: ['pairs', 'log'],
     data: {
@@ -214,8 +224,8 @@ export const CASES = [
         ['Local event, close to race day (14 days)', 'Website visitors out-returned past participants', 'Paused interest prospecting; visitor purchase campaign $10 → $30/day', 'Near the deadline, capture intent instead of building awareness'],
       ],
     },
-    evidence: 'Source: the account’s ad optimisation log, entries dated 27 February 2025. ROAS is what each audience showed before the change, over the stated window. It explains the decision; it is not a before-and-after uplift. Client name withheld.',
-    pending: ['CV: USD 3–4M budgets, 75% on Meta, 4× ROAS improvement: confirm period, base and end ROAS before publishing.', 'October portfolio screenshots (US, Canada, UK, TikTok): extract exact date ranges and metrics.'],
+    evidence: 'Sources: the account’s ad optimisation log, entries dated 27 February 2025, and Meta and TikTok Ads Manager screenshots (dates on each). ROAS in the log is what each audience showed before the change, over the stated window. It explains the decision; it is not a before-and-after uplift. Screenshot figures are the platforms’ own attributed purchase values. Client name, account IDs and campaign names withheld.',
+    pending: ['CV: USD 3–4M budgets, 75% on Meta, 4× ROAS improvement: confirm period, base and end ROAS before publishing.', 'Not used: 2024 full-year US screenshot (mostly before Nov 2024 start) and the sister-brand US account screenshot.'],
   },
   {
     slug: 'google-search-banking',
@@ -251,7 +261,10 @@ export const CASES = [
       'Competitor-switch terms answered with compliant value messages.',
       'RLSA to re-engage past website visitors, and match-type tests to control cost.',
     ],
-    outcome: 'Alongside search, I created media plans for the bank’s campaigns, including a QAR 200K plan for its mobile app (July – December 2025), a telecom partner offer, a cinema partnership and a digital services launch. This case shows the diagnosis, the structure and the plans. In-market results stay with the client.',
+    outcome: 'Alongside search, I created media plans for the bank’s campaigns, including a QAR 200K plan for its mobile app (July – December 2025), a telecom partner offer, a cinema partnership and a digital services launch. This case shows the diagnosis, the structure and the plans. The Google Ads screenshot below shows the structure live in Q3 2025: campaigns split by product, brand and generic terms separated, and competitor-switch campaigns running. The strongest brand and product campaigns reached 17–25% click-through at $0.04–$0.19 a click.',
+    shots: [
+      { src: 'bank-search-q3.jpg', h: 843, wide: true, title: 'Google Ads · search campaigns · Q3 2025', caption: 'Campaigns by product (accounts, loans, cards, mortgages, insurance), with brand and generic terms split and competitor-switch campaigns running. Interaction rate is click-through for search. The quarter comes from the campaign names; the date range isn’t visible in the capture.' },
+    ],
     relevance: 'Any business with several products and competitors bidding on the same searches can use this: protect brand terms, split by product intent, speak the customer’s language, and keep money back for demand spikes.',
     visuals: ['sos', 'alloc', 'steps'],
     data: {
@@ -273,8 +286,8 @@ export const CASES = [
         ['Scale', 'Optimise and scale what works'],
       ],
     },
-    evidence: 'Source: my June 2025 search strategy proposal and the bank’s campaign tracker. Share of search is a historical benchmark used for diagnosis, not a campaign result. Budget split is the proposed plan. Client name withheld.',
-    pending: ['Search Ads screenshot (October portfolio, slide 2): extract date range, spend, clicks, CTR, conversions, CPA for May–Nov 2025 only.'],
+    evidence: 'Sources: my June 2025 search strategy proposal, the bank’s campaign tracker and a Google Ads screenshot of Q3 2025 campaigns. Share of search is a historical benchmark used for diagnosis, not a campaign result. Budget split is the proposed plan. Click-through and cost per click are per campaign, not an account total. Client and competitor names withheld.',
+    pending: ['Google Ads screenshot shows no conversions or account totals; add CPL/leads if a report is available.'],
   },
   {
     slug: 'retail-media',
