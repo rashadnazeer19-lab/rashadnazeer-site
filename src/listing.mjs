@@ -1,5 +1,5 @@
 // Template for one property listing page: /listings/<slug>
-export default ({ SITE, listings, listingCard, icon, waIcon, md, fmtLKR, ld, crumbsLd, esc }, l) => {
+export default ({ SITE, listings, listingCard, noPhotos, icon, waIcon, md, fmtLKR, ld, crumbsLd, esc }, l) => {
   const photos = l.photos;
   const url = `${SITE}${l.url}`;
   const n = Math.min(photos.length, 5);
@@ -25,7 +25,7 @@ export default ({ SITE, listings, listingCard, icon, waIcon, md, fmtLKR, ld, cru
 
   const gallery = photos.length ? `<div class="gallery n${n} reveal" data-gallery='${esc(JSON.stringify(photos))}' data-alt="${esc(l.title)}">
     ${photos.slice(0, 5).map((p, i) => `<button type="button" data-i="${i}" aria-label="Open photo ${i + 1} of ${photos.length}"><img src="${esc(p)}" alt="${esc(l.title)} — photo ${i + 1}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async">${i === 4 && photos.length > 5 ? `<span class="more-photos">+${photos.length - 5} photos</span>` : ''}</button>`).join('')}
-  </div>` : `<div class="gallery n1"><div class="placeholder-media" style="border-radius:24px">${icon('home')}</div></div>`;
+  </div>` : `<div class="gallery n1" style="border-radius:24px;overflow:hidden">${noPhotos(true)}</div>`;
 
   return {
     title: `${l.title}${l.price ? ` — ${fmtLKR(l.price)}` : ''} | Rashad Nazeer`,

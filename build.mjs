@@ -84,8 +84,9 @@ const waIcon = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 
 const NAV = [
   ['marketing', '/marketing', 'Retail Media'],
+  ['portfolio', '/portfolio/', 'Portfolio'],
   ['results', '/#results', 'Results'],
-  ['ai-academy', '/ai-academy', 'AI Academy'],
+  ['ai-academy', '/ai-academy', 'AI Academy', 'Soon'],
   ['about', '/#about', 'About'],
 ];
 
@@ -101,12 +102,13 @@ const listings = (fs.existsSync(LISTINGS_DIR) ? fs.readdirSync(LISTINGS_DIR) : [
   .filter((l) => l.published !== false && l.title)
   .sort((a, b) => (Number(!!b.featured) - Number(!!a.featured)) || String(b.date || '').localeCompare(String(a.date || '')));
 
+const noPhotos = (big = false) => `<div class="placeholder-media${big ? ' big' : ''}">${icon('camera')}<span>Photos and video on request</span></div>`;
 const listingCard = (l, i = 0) => {
   const cover = l.photos[0];
   const facts = [l.land_size && `Land: ${esc(l.land_size)}`, l.floor_area && `Floor: ${esc(l.floor_area)}`, l.bedrooms && `${esc(l.bedrooms)} bed`, l.bathrooms && `${esc(l.bathrooms)} bath`].filter(Boolean);
   const sold = /sold/i.test(l.status || '');
   return `<a class="listing-card reveal" style="--d:${(i % 3) * 0.08}s" href="${l.url}" data-type="${esc(l.type || '')}" data-status="${esc(l.status || '')}">
-  <div class="media">${cover ? `<img src="${esc(cover)}" alt="${esc(l.title)}" loading="lazy" decoding="async" width="800" height="600">` : `<div class="placeholder-media">${icon('home')}</div>`}
+  <div class="media">${cover ? `<img src="${esc(cover)}" alt="${esc(l.title)}" loading="lazy" decoding="async" width="800" height="600">` : noPhotos()}
     ${l.status ? `<span class="status${sold ? ' sold' : ''}">${esc(l.status)}</span>` : ''}
     ${l.photos.length > 1 ? `<span class="count">${icon('camera')} ${l.photos.length}</span>` : ''}
   </div>
@@ -152,7 +154,7 @@ const header = (active) => `<header class="site-header">
     <a class="brand" href="/" aria-label="Rashad Nazeer — home"><span class="brand-mark" aria-hidden="true">RN</span><span class="brand-name">Rashad Nazeer</span></a>
     <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
     <div class="nav-links" id="nav-links">
-      ${NAV.map(([k, href, label]) => `<a href="${href}"${k === active ? ' aria-current="page"' : ''}>${label}</a>`).join('\n      ')}
+      ${NAV.map(([k, href, label, soon]) => `<a href="${href}"${k === active ? ' aria-current="page"' : ''}>${label}${soon ? ` <span class="soon-tag">${soon}</span>` : ''}</a>`).join('\n      ')}
       <a class="btn btn-primary btn-sm" data-wa="Hi Rashad, I found you on rashadnazeer.lk" href="#contact">WhatsApp me</a>
     </div>
   </nav>
@@ -164,7 +166,7 @@ const footer = () => `<footer class="site-footer" id="contact">
       <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">RN</span><span class="brand-name">Rashad Nazeer</span></a>
       <p>Retail media for US consumer brands, and practical AI training for Sri Lanka. Based in Kandy, working US hours.</p>
     </div>
-    <div><h4>Explore</h4><ul>${NAV.map(([, h, l]) => `<li><a href="${h}">${l}</a></li>`).join('')}<li><a href="/real-estate">Property in Sri Lanka</a></li></ul></div>
+    <div><h4>Explore</h4><ul>${NAV.map(([, h, l, soon]) => `<li><a href="${h}">${l}${soon ? ` (coming soon)` : ''}</a></li>`).join('')}<li><a href="/real-estate">Property in Sri Lanka</a></li></ul></div>
     <div><h4>Contact</h4><ul>
       <li><a data-wa="Hi Rashad, I found you on rashadnazeer.lk" href="#">WhatsApp</a></li>
       ${settings.email ? `<li><a href="mailto:${esc(settings.email)}">${esc(settings.email)}</a></li>` : ''}
@@ -180,8 +182,8 @@ const footer = () => `<footer class="site-footer" id="contact">
 </footer>
 <a class="wa-float" data-wa="Hi Rashad, I found you on rashadnazeer.lk" href="#" aria-label="Chat on WhatsApp">${waIcon}</a>`;
 
-const layout = ({ title, description, path: p, active = '', image = '/images/brand/og-default.jpg', imageAlt = 'Rashad Nazeer', schema = '', body, noindex = false, type = 'website' }) => {
-  const url = `${SITE}${p === '/' ? '/' : p}`;
+const layout = ({ title, description, path: p, canonical, header: hdr, footer: ftr, active = '', image = '/images/brand/og-default.jpg', imageAlt = 'Rashad Nazeer', schema = '', body, noindex = false, type = 'website' }) => {
+  const url = canonical || `${SITE}${p === '/' ? '/' : p}`;
   const img = image.startsWith('http') ? image : `${SITE}${image}`;
   return `<!DOCTYPE html>
 <html lang="en">
@@ -217,11 +219,11 @@ ${schema}
 </head>
 <body data-wa="${esc(wa)}">
 <a class="skip" href="#main">Skip to content</a>
-${header(active)}
+${hdr ?? header(active)}
 <main id="main">
 ${body}
 </main>
-${footer()}
+${ftr ?? footer()}
 <script src="/main.js?v=${VERSION}" defer></script>
 ${settings.cf_analytics_token ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "${esc(settings.cf_analytics_token)}"}'></script>` : ''}
 </body>
@@ -233,7 +235,7 @@ ${settings.cf_analytics_token ? `<script defer src="https://static.cloudflareins
 fs.rmSync(OUT, { recursive: true, force: true });
 copyDir(path.join(ROOT, 'public'), OUT);
 
-const ctx = { SITE, settings, wa, listings, webinar, esc, icon, waIcon, md, fmtLKR, fmtShort, listingCard, ld, crumbsLd, PERSON };
+const ctx = { noPhotos, SITE, settings, wa, listings, webinar, esc, icon, waIcon, md, fmtLKR, fmtShort, listingCard, ld, crumbsLd, PERSON };
 const pagesDir = path.join(ROOT, 'src/pages');
 const sitemap = [];
 for (const f of fs.readdirSync(pagesDir).filter((x) => x.endsWith('.mjs')).sort()) {
@@ -251,6 +253,18 @@ for (const l of listings) {
   sitemap.push({ loc: l.url, priority: '0.7', lastmod: l.date });
 }
 
+// portfolio (served at portfolio.rashadnazeer.lk by functions/_middleware.js)
+const { default: portfolio } = await import(pathToFileURL(path.join(ROOT, 'src/portfolio.mjs')).href);
+const pf = portfolio(ctx);
+for (const p of pf.pages) write(p.file, layout(p));
+const pfToday = new Date().toISOString().slice(0, 10);
+write('portfolio/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${pf.sitemap.map((u, i) => `  <url><loc>${u}</loc><lastmod>${pfToday}</lastmod><priority>${i ? '0.8' : '1.0'}</priority></url>`).join('\n')}
+</urlset>
+`);
+write('portfolio/robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${pf.base}/sitemap.xml\n`);
+
 // sitemap + robots + manifest
 const today = new Date().toISOString().slice(0, 10);
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
@@ -261,4 +275,4 @@ ${sitemap.map((u) => `  <url><loc>${SITE}${u.loc === '/' ? '/' : u.loc}</loc><la
 write('robots.txt', `User-agent: *\nAllow: /\nDisallow: /admin/\n\nSitemap: ${SITE}/sitemap.xml\n`);
 write('site.webmanifest', JSON.stringify({ name: 'Rashad Nazeer', short_name: 'Rashad', start_url: '/', display: 'standalone', background_color: '#FFFFFF', theme_color: '#0B5D45', icons: [{ src: '/images/brand/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/images/brand/icon-512.png', sizes: '512x512', type: 'image/png' }] }, null, 2));
 
-console.log(`✓ Built ${sitemap.length} pages (${listings.length} listings) → dist/`);
+console.log(`✓ Built ${sitemap.length} pages (${listings.length} listings) + ${pf.pages.length} portfolio pages → dist/`);

@@ -76,9 +76,10 @@ export const QUOTES = [
 
 export const CAREER = [
   ['Dec 2025 – now', 'Senior Retail Media Account Manager, Good Peeps', 'US consumer brands across Walmart, Target, Instacart, Amazon, Kroger, DoorDash, Criteo and Sam’s Club. Remote from Kandy, on US hours.'],
-  ['2025', 'Performance Marketing Specialist, Publicis Media, Qatar', 'Meta, Google, TikTok and Snapchat campaigns for Qatar National Bank, plus lead generation for real estate clients.'],
-  ['2023 – 2025', 'Performance Marketing, GroupM Sri Lanka', 'Google Search and Meta for Indian brands, with budgets above 1M INR a month.'],
-  ['2022 – 2023', 'E-commerce Performance Marketing Specialist, ADA', 'Shopee, Lazada and Google Shopping for brands like Timberland in Malaysia and Singapore.'],
+  ['May – Nov 2025', 'Digital Lead, Publicis Media, Qatar', 'Meta, Google, TikTok and Snapchat campaigns for Qatar National Bank, plus lead generation for real estate clients.'],
+  ['Nov 2024 – Apr 2025', 'Performance Marketing Specialist, Surge Global', 'Meta, TikTok and Google campaigns selling race registrations across the US, Canada and the UK.'],
+  ['Dec 2023 – Nov 2024', 'Campaign Manager, GroupM Sri Lanka', 'Google Search and Meta for Indian brands, with budgets above 1M INR a month.'],
+  ['Feb 2022 – Dec 2023', 'Senior Performance Marketing Officer, ADA (Axiata Group)', 'Shopee, Lazada and Google Shopping for brands like Timberland in Malaysia and Singapore.'],
   ['2019 – 2020', 'Internships at Dialog Axiata and Surge Global', 'Campaign analytics at Sri Lanka’s largest telco, then SEO strategy for a SaaS brand.'],
 ];
 

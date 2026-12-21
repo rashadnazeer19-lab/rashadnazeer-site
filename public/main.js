@@ -102,6 +102,18 @@
     });
   }
 
+  // Portfolio case filters
+  const caseBar = d.querySelector('[data-case-filters]');
+  if (caseBar) {
+    const cards = d.querySelectorAll('[data-tags]');
+    caseBar.addEventListener('click', (e) => {
+      const btn = e.target.closest('.filter'); if (!btn) return;
+      caseBar.querySelectorAll('.filter').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      const f = btn.dataset.filter;
+      cards.forEach((c) => { c.hidden = !(f === 'all' || c.dataset.tags.split(' ').includes(f)); });
+    });
+  }
+
   // Gallery lightbox
   const gallery = d.querySelector('[data-gallery]');
   if (gallery) {

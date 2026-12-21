@@ -116,9 +116,10 @@ export default ({ SITE, icon, ld, PERSON, settings, esc }) => {
 <section class="section dark" aria-labelledby="ac-h">
   <div class="wrap split">
     <div>
-      <p class="eyebrow reveal">On the side · ${esc(academy)}</p>
+      <p class="eyebrow reveal">On the side · ${esc(academy)} · Coming soon</p>
       <h2 id="ac-h" class="h2 reveal">I taught my cousin to run his website with AI. No developer.</h2>
       <p class="lead reveal" style="margin-top:18px">He tells the AI what to change, it updates the code on GitHub, and the site goes live. Now I'm turning that into a video course for Sri Lankan business owners, professionals and students.</p>
+      <p class="soon-banner reveal">${icon('clock')}<span><strong>Coming soon.</strong> We’re working on the syllabus and the first lessons now.</span></p>
       <div class="btns reveal" style="margin-top:30px">
         <a class="btn btn-gold" data-wa="Hi Rashad, please add me to the ${esc(academy)} waitlist." href="#">Join the waitlist on WhatsApp</a>
         <a class="btn btn-ghost-light" href="/ai-academy">See the course</a>

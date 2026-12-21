@@ -23,5 +23,13 @@ Emerald `#0B5D45` (dark `#08402F`), night `#0C1F19`, ivory `#F7F5EF`, gold `#B89
 Fraunces (serif headings) + Inter (body). 20px radius, pill buttons, soft shadows, `.reveal` scroll animations.
 Writing style: plain, short sentences, concrete numbers, no hype.
 
+## Portfolio — portfolio.rashadnazeer.lk
+Performance marketing portfolio (Meta, Google, B2B, events, retail media): a hub plus one page per case study.
+- Content: `src/portfolio-data.mjs` (cases, career, credentials). Templates: `src/portfolio.mjs`. Built into `dist/portfolio/`.
+- `functions/_middleware.js` serves `dist/portfolio/` at the root of any `portfolio.*` host; other hosts are untouched. Links in the portfolio are relative so they work at both `rashadnazeer.lk/portfolio/` and the subdomain. `public/_routes.json` keeps static assets off the function.
+- Evidence rules (from the private master brief, Dec 2026): client names anonymised until approved; only numbers backed by a report or log; CV-only claims sit in each case's `pending` list and are never rendered; plans are labelled as plans, observed ROAS is never called uplift.
+- Local test: `.claude/launch.json` → `site` (wrangler pages dev on :8790), then open `http://portfolio.localhost:8790/`.
+- A Google Doc version exists in Rashad's Drive ("Rashad Nazeer: Performance Marketing Portfolio"); it was generated from the same data file but is not kept in sync automatically.
+
 ## Subprojects
 - **`apps/lend/`** — private tracker for money lent to and borrowed from friends (each loan has `direction`: lent/borrowed), meant for its own subdomain (lend.rashadnazeer.lk). Personal use only: the only link to it is a small lock "Lend" in the footer bottom bar (user asked for it, 14 Dec 2026, to open it on the phone); keep it out of the sitemap and nav. See `apps/lend/README.md`.
