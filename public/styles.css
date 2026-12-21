@@ -617,3 +617,19 @@ a.card:hover .more span { transform: translateX(5px); }
 .placeholder-media svg { width: 40px; height: 40px; }
 .placeholder-media.big { min-height: 320px; }
 .placeholder-media.big span { font-size: 15px; }
+
+/* portfolio certifications */
+.pf-certs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.pf-cert { display: flex; gap: 14px; align-items: center; border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; background: #fff; color: var(--ink); text-decoration: none; transition: transform .25s var(--ease), box-shadow .25s, border-color .25s; }
+a.pf-cert:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: transparent; color: var(--ink); }
+.pf-cert-art { flex: none; width: 56px; height: 56px; border-radius: 12px; background: var(--ivory); display: grid; place-items: center; overflow: hidden; }
+.pf-cert-art.badge { background: transparent; }
+.pf-cert-art img { width: 56px; height: 56px; object-fit: contain; }
+.pf-cert-art img.lg { width: 34px; height: 34px; border-radius: 6px; }
+.pf-cert-art b { font: 600 15px/1 var(--serif); color: var(--emerald); }
+.pf-cert-txt { display: grid; gap: 2px; min-width: 0; }
+.pf-cert-txt small { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.pf-cert-txt strong { font-size: 14.5px; line-height: 1.35; font-weight: 600; }
+.pf-cert-txt em { font-style: normal; font-size: 12.5px; font-weight: 600; color: var(--emerald); }
+.pf-edu { margin-top: 18px; font-size: 15px; color: var(--body); }
+@media (max-width: 520px) { .pf-certs { grid-template-columns: 1fr; } }

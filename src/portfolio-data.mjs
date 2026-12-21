@@ -53,17 +53,23 @@ export const CAREER = [
   ['2019 – 2020', 'Internships', 'Dialog Axiata · Surge Global', 'Campaign analytics at Sri Lanka’s largest telco, then SEO strategy for a SaaS brand.'],
 ];
 
+// Certifications, as listed on LinkedIn (Dec 2026). `url` is the public credential page.
+// logo: official badge art (badge), issuer logo (logo) or letters (mono). Files in public/images/certs/.
 export const CREDENTIALS = [
-  ['Meta', 'Meta Certified Media Buying Professional'],
-  ['Meta', 'Meta Certified Media Planning Professional'],
-  ['Google', 'Google Digital Marketing & E-commerce'],
-  ['Google', 'Google Data Analytics'],
-  ['Google', 'GA4 Essential Training'],
-  ['Google', 'Advanced Google Ads'],
-  ['TikTok', 'TikTok Media Buying'],
-  ['AdVenture Media', 'PPC Power Play'],
-  ['SLIIT', 'BBA, Business Analytics'],
+  { name: 'Meta Certified Media Buying Professional', issuer: 'Meta', mono: 'Meta' },
+  { name: 'Meta Certified Media Planning Professional', issuer: 'Meta', badge: 'meta-media-planning.png', url: 'https://www.credly.com/badges/ff2a529f-2e88-43df-9a39-ec41805cca7c' },
+  { name: 'Meta Certified Discovery Commerce Specialist', issuer: 'Meta', badge: 'meta-discovery-commerce.png', url: 'https://www.credly.com/badges/a33cff91-385c-4cb2-a2a2-937ba8f5ce72' },
+  { name: 'Google Digital Marketing & E-commerce Certificate', issuer: 'Google · Coursera', badge: 'google-digital-marketing.png', url: 'https://www.credly.com/badges/cd07fc05-93de-4411-9fe3-27cfe0920cc0' },
+  { name: 'Ask Questions to Make Data-Driven Decisions', issuer: 'Google Career Certificates', logo: 'google-g.svg', url: 'https://www.coursera.org/account/accomplishments/certificate/CGUZKSV64SFV' },
+  { name: 'TikTok Media Buying', issuer: 'TikTok', logo: 'tiktok.svg', url: 'https://tiktok.credential.net/220c3816-e5b9-44a5-8486-649e8344cff8?key=456897f6cef42b61cb541d1fd58b2a340c4ce7ba8e2fa21ab8a79da8924aea39' },
+  { name: 'PPC Power Play Course', issuer: 'AdVenture Media', mono: 'AM', url: 'https://app.kajabi.com/certificates/b8d9058f' },
+  { name: 'Advanced Google Ads', issuer: 'LinkedIn Learning', logo: 'linkedin.svg', url: 'https://www.linkedin.com/learning/certificates/981d18b68b9a1af2222f5966aa35debd8333fbc04d5381defa54f002663c2628/' },
+  { name: 'Google Ads Essential Training', issuer: 'LinkedIn Learning', logo: 'linkedin.svg', url: 'https://www.linkedin.com/learning/certificates/0e35390be2161cd7d1d3856c1aa37da69b3d39efe6022a7aa5ccf6395338136d/' },
+  { name: 'Google Analytics 4 (GA4) Essential Training', issuer: 'LinkedIn Learning', logo: 'linkedin.svg', url: 'https://www.linkedin.com/learning/certificates/6564cb639ea7675a41c0778769a601ee2d9338f4b4a8c467805fa7075795ac67/' },
+  { name: 'Advertising on LinkedIn', issuer: 'LinkedIn Learning', logo: 'linkedin.svg', url: 'https://www.linkedin.com/learning/certificates/638887d904b4490ba894cf8b59221c15850902127a4966c3cfc14d8bb51ffaa7/' },
 ];
+
+export const EDUCATION = 'BBA, Business Analytics · SLIIT';
 
 export const TOOLS = ['GA4', 'Google Tag Manager', 'Looker Studio', 'Microsoft Clarity', 'Hotjar', 'Mixpanel', 'Power BI', 'Excel', 'SQL', 'Cohort and funnel analysis', 'A/B testing'];
 export const LANGUAGES = ['English', 'Tamil', 'Sinhala'];

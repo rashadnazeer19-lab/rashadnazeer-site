@@ -262,7 +262,14 @@ ${cta()}`,
     </div>
     <div>
       <p class="eyebrow reveal">Certifications</p>
-      <div class="pf-badges reveal">${D.CREDENTIALS.map(([iss, n]) => `<div class="pf-badge">${icon('shield')}<span><small>${esc(iss)}</small>${esc(n)}</span></div>`).join('')}</div>
+      <div class="pf-certs reveal">${D.CREDENTIALS.map((c) => {
+        const art = c.badge ? `<img src="/images/certs/${c.badge}" alt="" width="64" height="64" loading="lazy">`
+          : c.logo ? `<img class="lg" src="/images/certs/${c.logo}" alt="" width="40" height="40" loading="lazy">`
+          : `<b>${esc(c.mono)}</b>`;
+        const inner = `<span class="pf-cert-art${c.badge ? ' badge' : ''}">${art}</span><span class="pf-cert-txt"><small>${esc(c.issuer)}</small><strong>${esc(c.name)}</strong>${c.url ? '<em>Verify credential ↗</em>' : ''}</span>`;
+        return c.url ? `<a class="pf-cert" href="${esc(c.url)}" target="_blank" rel="noopener" aria-label="${esc(c.name)}, ${esc(c.issuer)}: verify credential">${inner}</a>` : `<div class="pf-cert">${inner}</div>`;
+      }).join('')}</div>
+      <p class="pf-edu reveal"><strong>Education:</strong> ${esc(D.EDUCATION)}</p>
       <p class="eyebrow reveal" style="margin-top:40px">Tools</p>
       <div class="chips reveal">${D.TOOLS.map((t) => `<span class="chip">${esc(t)}</span>`).join('')}</div>
       <p class="eyebrow reveal" style="margin-top:32px">Languages</p>

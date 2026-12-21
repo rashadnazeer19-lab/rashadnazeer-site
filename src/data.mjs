@@ -83,7 +83,7 @@ export const CAREER = [
   ['2019 – 2020', 'Internships at Dialog Axiata and Surge Global', 'Campaign analytics at Sri Lanka’s largest telco, then SEO strategy for a SaaS brand.'],
 ];
 
-export const CERTS = ['BBA, Business Analytics · SLIIT', 'TikTok Media Buying', 'Google Digital Marketing & E-commerce', 'Google Data Analytics', 'GA4 Essential Training', 'Meta Media Planning Professional', 'PPC Power Play · AdVenture Media', 'Advanced Google Ads'];
+export const CERTS = ['BBA, Business Analytics · SLIIT', 'Meta Media Buying Professional', 'Meta Media Planning Professional', 'Meta Discovery Commerce Specialist', 'Google Digital Marketing & E-commerce', 'Google: Ask Questions to Make Data-Driven Decisions', 'TikTok Media Buying', 'PPC Power Play · AdVenture Media', 'Advanced Google Ads', 'GA4 Essential Training'];
 
 export const MARKETS = ['Sri Lanka', 'India', 'Malaysia & Singapore', 'Qatar', 'United States'];
 
