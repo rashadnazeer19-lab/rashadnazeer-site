@@ -56,7 +56,7 @@ export const CAREER = [
 // Certifications, as listed on LinkedIn (Dec 2026). `url` is the public credential page.
 // logo: official badge art (badge), issuer logo (logo) or letters (mono). Files in public/images/certs/.
 export const CREDENTIALS = [
-  { name: 'Meta Certified Media Buying Professional', issuer: 'Meta', mono: 'Meta' },
+  { name: 'Meta Certified Media Buying Professional', issuer: 'Meta', badge: 'meta-media-buying.png', url: 'https://www.credly.com/badges/a29c77c5-6c3d-45d9-add6-e73077763702' },
   { name: 'Meta Certified Media Planning Professional', issuer: 'Meta', badge: 'meta-media-planning.png', url: 'https://www.credly.com/badges/ff2a529f-2e88-43df-9a39-ec41805cca7c' },
   { name: 'Meta Certified Discovery Commerce Specialist', issuer: 'Meta', badge: 'meta-discovery-commerce.png', url: 'https://www.credly.com/badges/a33cff91-385c-4cb2-a2a2-937ba8f5ce72' },
   { name: 'Google Digital Marketing & E-commerce Certificate', issuer: 'Google · Coursera', badge: 'google-digital-marketing.png', url: 'https://www.credly.com/badges/cd07fc05-93de-4411-9fe3-27cfe0920cc0' },
