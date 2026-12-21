@@ -11,6 +11,8 @@ export default (ctx) => {
   const fmtM = (v) => (v >= 1 ? `$${v.toFixed(2)}M` : `$${Math.round(v * 1000)}K`);
   const ps = (arr) => (Array.isArray(arr) ? arr : [arr]).map((x) => `<p>${esc(x)}</p>`).join('');
   const bySlug = Object.fromEntries(D.CASES.map((c) => [c.slug, c]));
+  const SHOTS = D.CASES.flatMap((c) => c.shots || []);
+  const SHOT_V = 2; // bump when a screenshot file changes (images are cached for 30 days)
 
   // ---------- chrome ----------
   const header = `<header class="site-header">
@@ -21,6 +23,7 @@ export default (ctx) => {
       <a href="./#work">Case studies</a>
       <a href="./#approach">Approach</a>
       <a href="./#experience">Experience</a>
+      <a href="screenshots">Screenshots</a>
       <a class="btn btn-primary btn-sm" data-wa="${esc(hire)}" href="#contact">WhatsApp me</a>
     </div>
   </nav>
@@ -39,7 +42,7 @@ export default (ctx) => {
       ${settings.linkedin ? `<li><a href="${esc(settings.linkedin)}" rel="me noopener" target="_blank">LinkedIn</a></li>` : ''}
     </ul></div>
   </div>
-  <div class="footer-bottom"><div class="wrap"><span>© <span data-year>${new Date().getFullYear()}</span> Rashad Nazeer</span><span>Client names are withheld. Numbers come from the reports named on each case.</span></div></div>
+  <div class="footer-bottom"><div class="wrap"><span>© <span data-year>${new Date().getFullYear()}</span> Rashad Nazeer</span><span>Clients are named only with their approval. Numbers come from the reports named on each case.</span></div></div>
 </footer>
 <a class="wa-float" data-wa="${esc(hire)}" href="#" aria-label="Chat on WhatsApp">${waIcon}</a>`;
 
@@ -107,7 +110,7 @@ export default (ctx) => {
     </table></div>`,
 
     sos: (c) => fig('Share of search', 'Historical benchmark used for diagnosis', `${hbars(c.data.sos, 45, '%', (v) => v.toFixed(1))}
-      <p class="pf-gap"><b>13.8 points</b> between the bank and the market leader</p>`),
+      <p class="pf-gap"><b>13.8 points</b> between QNB and the market leader</p>`),
 
     alloc: (c) => fig('Proposed search budget', 'Eight pillars, each with one job', `<div class="pf-alloc">${c.data.alloc.map(([n, v, j]) => `<div class="pf-alloc-row" title="${esc(n)}: ${v}%">
         <div class="l"><strong>${esc(n)}</strong><span>${esc(j)}</span></div>
@@ -148,13 +151,16 @@ export default (ctx) => {
     <div class="pf-body">${inner}</div>
   </div>`;
 
-  // Real ad-account screenshots, with client details covered in the image itself.
-  const shotsFor = (c) => (c.shots?.length ? `<div class="pf-shots">
-      <p class="pf-shots-h reveal">${icon('shield')}<span><strong>From the ad accounts.</strong> Real screenshots, with client names and account details covered. Click any screenshot to see it full size.</span></p>
-      <div class="pf-shot-grid">${c.shots.map((s) => `<figure class="pf-shot${s.wide ? ' wide' : ''} reveal">
-        <a href="/images/portfolio/${s.src}" target="_blank" rel="noopener" aria-label="Open full size: ${esc(s.title)}"><img src="/images/portfolio/${s.src}" alt="Screenshot: ${esc(s.title)}" width="1600" height="${s.h}" loading="lazy"></a>
+  // Real ad-account screenshots. Private details (account IDs, competitor names) are covered in the image itself.
+  const SHOT_NOTE = 'Real screenshots from the ad accounts. Account IDs and competitor names are covered; everything else is as captured.';
+  const shotGrid = (shots) => `<div class="pf-shot-grid">${shots.map((s) => `<figure class="pf-shot${s.wide ? ' wide' : ''} reveal">
+        <a href="/images/portfolio/${s.src}?v=${SHOT_V}" data-lightbox target="_blank" rel="noopener" aria-label="Open full size: ${esc(s.title)}"><img src="/images/portfolio/${s.src}?v=${SHOT_V}" alt="Screenshot: ${esc(s.title)}" width="1600" height="${s.h}" loading="lazy"><span class="pf-zoom" aria-hidden="true">${icon('search')}</span></a>
         <figcaption><strong>${esc(s.title)}</strong><span>${esc(s.caption)}</span></figcaption>
-      </figure>`).join('')}</div>
+      </figure>`).join('')}</div>`;
+  const shotsFor = (c) => (c.shots?.length ? `<div class="pf-shots">
+      <p class="pf-shots-h reveal">${icon('shield')}<span><strong>From the ad accounts.</strong> ${esc(SHOT_NOTE.replace('Real screenshots from the ad accounts. ', ''))} Click any screenshot to enlarge it.</span></p>
+      ${shotGrid(c.shots)}
+      <a class="link-arrow reveal" href="screenshots">See all campaign screenshots <span>→</span></a>
     </div>` : '');
 
   const casePage = (c, i) => {
@@ -227,7 +233,7 @@ ${cta()}`,
       <p class="lead reveal" style="--d:.1s">${esc(D.POSITIONING)}</p>
       <div class="btns reveal" style="margin-top:34px;--d:.15s">
         <a class="btn btn-gold" href="#work">See the case studies</a>
-        <a class="btn btn-ghost-light" data-wa="${esc(hire)}" href="#contact">WhatsApp me</a>
+        <a class="btn btn-ghost-light" href="screenshots">${icon('image')}Campaign screenshots</a>
       </div>
     </div>
     <div class="headshot pf-headshot reveal" style="--d:.1s"><img src="/images/brand/rashad-headshot-480.webp" width="480" height="480" alt="Portrait of Rashad Nazeer" fetchpriority="high"></div>
@@ -243,6 +249,11 @@ ${cta()}`,
     </div>
     <div class="filters reveal" data-case-filters role="group" aria-label="Filter case studies">${D.FILTERS.map(([k, l], i) => `<button class="filter" type="button" data-filter="${k}" aria-pressed="${i === 0}">${esc(l)}</button>`).join('')}</div>
     <div class="grid-3 pf-cards">${D.CASES.map(caseCard).join('\n')}</div>
+    <a class="pf-proof reveal" href="screenshots">
+      <span class="pf-proof-imgs" aria-hidden="true">${SHOTS.slice(0, 3).map((x) => `<img src="/images/portfolio/${x.src}?v=${SHOT_V}" alt="" width="1600" height="${x.h}" loading="lazy">`).join('')}</span>
+      <span class="pf-proof-txt"><small>Proof</small><strong>See the campaign screenshots</strong><span>${SHOTS.length} real screenshots from Meta, TikTok and Google Ads, dated and linked to their case studies.</span></span>
+      <span class="btn btn-primary">Open screenshots <span aria-hidden="true">→</span></span>
+    </a>
   </div>
 </section>
 
@@ -315,7 +326,44 @@ ${cta()}`,
 </section>`,
   };
 
-  const pages = [hub, ...D.CASES.map(casePage), notFound];
-  const sitemap = [`${D.PF_URL}/`, ...D.CASES.map((c) => `${D.PF_URL}/${c.slug}`)];
+  const shotCases = D.CASES.filter((c) => c.shots?.length);
+  const plats = [...new Set(SHOTS.map((x) => x.title.split(' · ')[0].replace(/ Ads Manager| Ads/, '')))];
+  const screenshots = {
+    file: 'portfolio/screenshots.html',
+    title: 'Campaign screenshots | Rashad Nazeer, portfolio',
+    description: `Real screenshots from the ad accounts behind Rashad Nazeer’s case studies: ${plats.join(', ')}. Dated, with captions and links to each case.`,
+    path: '/portfolio/screenshots',
+    canonical: `${D.PF_URL}/screenshots`,
+    header, footer,
+    schema: ld({ '@type': 'CollectionPage', name: 'Campaign screenshots', url: `${D.PF_URL}/screenshots`, author: PERSON }),
+    body: `
+<section class="page-hero dark pf-hero">
+  <div class="wrap">
+    <nav class="crumbs reveal" aria-label="Breadcrumb"><a href="./">Portfolio</a> / Screenshots</nav>
+    <p class="eyebrow reveal">Proof</p>
+    <h1 class="h1 reveal">Campaign screenshots</h1>
+    <p class="lead reveal" style="max-width:760px">${esc(SHOT_NOTE)} Each one is dated and linked to the case study it supports. Click any screenshot to enlarge it.</p>
+    <div class="stats reveal">
+      <div class="stat"><b>${SHOTS.length}</b><span>screenshots</span></div>
+      <div class="stat"><b>${plats.length}</b><span>platforms: ${esc(plats.join(', '))}</span></div>
+      <div class="stat"><b>${shotCases.length}</b><span>clients: ${esc(shotCases.map((c) => c.client.split(' ·')[0].replace(/ \(.*\)/, '')).join(' and '))}</span></div>
+    </div>
+  </div>
+</section>
+${shotCases.map((c, k) => `
+<section class="section${k % 2 ? ' ivory' : ''}" aria-labelledby="sh-${c.slug}">
+  <div class="wrap">
+    <div class="section-head">
+      <div><p class="eyebrow reveal">Case ${c.no} · ${esc(c.client)}</p><h2 id="sh-${c.slug}" class="h2 reveal">${esc(c.title)}</h2></div>
+      <a class="link-arrow reveal" href="${c.slug}">Read the case study <span>→</span></a>
+    </div>
+    ${shotGrid(c.shots)}
+  </div>
+</section>`).join('')}
+${cta()}`,
+  };
+
+  const pages = [hub, screenshots, ...D.CASES.map(casePage), notFound];
+  const sitemap = [`${D.PF_URL}/`, `${D.PF_URL}/screenshots`, ...D.CASES.map((c) => `${D.PF_URL}/${c.slug}`)];
   return { pages, sitemap, base: D.PF_URL };
 };

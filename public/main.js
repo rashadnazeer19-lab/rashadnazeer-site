@@ -155,3 +155,25 @@
 
   d.querySelectorAll('[data-year]').forEach((el) => { el.textContent = new Date().getFullYear(); });
 })();
+
+// Lightbox for portfolio screenshots: links with [data-lightbox] open the image in an overlay.
+(() => {
+  const links = document.querySelectorAll('a[data-lightbox]');
+  if (!links.length || !window.HTMLDialogElement) return;
+  const dlg = document.createElement('dialog');
+  dlg.className = 'shotbox';
+  dlg.innerHTML = '<button class="sb-close" type="button" aria-label="Close">×</button><figure><img alt=""><figcaption></figcaption></figure><a class="sb-open" target="_blank" rel="noopener">Open full size ↗</a>';
+  document.body.appendChild(dlg);
+  const img = dlg.querySelector('img'), cap = dlg.querySelector('figcaption'), open = dlg.querySelector('.sb-open');
+  links.forEach((a) => a.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    const fig = a.closest('figure');
+    img.src = a.href; img.alt = a.querySelector('img')?.alt || '';
+    cap.innerHTML = fig?.querySelector('figcaption')?.innerHTML || '';
+    open.href = a.href;
+    dlg.showModal();
+  }));
+  dlg.querySelector('.sb-close').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+})();

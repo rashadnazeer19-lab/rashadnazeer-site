@@ -1,7 +1,7 @@
 // Content for portfolio.rashadnazeer.lk — the performance marketing portfolio.
 //
 // Rules this file follows (from the portfolio master brief, Dec 2026):
-// - Client names are anonymised until each client approves. Employers are named.
+// - Client names are anonymised until each client approves (QNB and Spartan Race approved 21 Dec 2026). Employers are named.
 // - Only numbers backed by a document, a decision log or the 2026 retail media report are shown.
 //   Figures that only appear in the CV wait in `pending` until there is proof (never rendered).
 // - Planned budgets are labelled as plans, observed ROAS is not called uplift,
@@ -47,7 +47,7 @@ export const CAPABILITIES = [
 export const CAREER = [
   ['Dec 2025 – now', 'Senior Retail Media Account Manager', 'Good Peeps · US (remote)', 'US consumer brands across Walmart Connect, Instacart, Roundel, Amazon, Kroger, DoorDash, Criteo and Sam’s Club. Budgets, pacing, bids, keywords, reporting.'],
   ['May – Nov 2025', 'Digital Lead', 'Publicis Media · Qatar', 'Media strategy for a leading Qatari bank and an international exhibition. Google, Meta, LinkedIn, TikTok and programmatic. Led a team of three specialists.'],
-  ['Nov 2024 – Apr 2025', 'Performance Marketing Specialist', 'Surge Global · US, Canada, UK', 'Paid social and search for an international race series. Retargeting, creative tests, market-level budget decisions, GA4.'],
+  ['Nov 2024 – Apr 2025', 'Performance Marketing Specialist', 'Surge Global · US, Canada, UK', 'Paid social and search for Spartan Race. Retargeting, creative tests, market-level budget decisions, GA4.'],
   ['Dec 2023 – Nov 2024', 'Campaign Manager', 'GroupM · Sri Lanka', 'Google Search and Meta for brands in India. Search restructuring and lead generation. Supervised two marketers.'],
   ['Feb 2022 – Dec 2023', 'Senior Performance Marketing Officer', 'ADA Digital (Axiata Group) · Malaysia & Singapore', 'E-commerce on Shopee, Lazada and Google Shopping, plus paid social and Meta lead generation.'],
   ['2019 – 2020', 'Internships', 'Dialog Axiata · Surge Global', 'Campaign analytics at Sri Lanka’s largest telco, then SEO strategy for a SaaS brand.'],
@@ -160,7 +160,7 @@ export const CASES = [
     slug: 'meta-event-sales',
     no: '02',
     tags: ['meta', 'events'],
-    client: 'International obstacle-race and trail series',
+    client: 'Spartan Race · obstacle-race series',
     employer: 'Surge Global',
     role: 'Performance Marketing Specialist',
     period: 'Nov 2024 – Apr 2025',
@@ -224,14 +224,14 @@ export const CASES = [
         ['Local event, close to race day (14 days)', 'Website visitors out-returned past participants', 'Paused interest prospecting; visitor purchase campaign $10 → $30/day', 'Near the deadline, capture intent instead of building awareness'],
       ],
     },
-    evidence: 'Sources: the account’s ad optimisation log, entries dated 27 February 2025, and Meta and TikTok Ads Manager screenshots (dates on each). ROAS in the log is what each audience showed before the change, over the stated window. It explains the decision; it is not a before-and-after uplift. Screenshot figures are the platforms’ own attributed purchase values. Client name, account IDs and campaign names withheld.',
+    evidence: 'Sources: the account’s ad optimisation log, entries dated 27 February 2025, and Meta and TikTok Ads Manager screenshots (dates on each). ROAS in the log is what each audience showed before the change, over the stated window. It explains the decision; it is not a before-and-after uplift. Screenshot figures are the platforms’ own attributed purchase values. Account IDs withheld.',
     pending: ['CV: USD 3–4M budgets, 75% on Meta, 4× ROAS improvement: confirm period, base and end ROAS before publishing.', 'Not used: 2024 full-year US screenshot (mostly before Nov 2024 start) and the sister-brand US account screenshot.'],
   },
   {
     slug: 'google-search-banking',
     no: '03',
     tags: ['google', 'b2b'],
-    client: 'A leading bank in Qatar',
+    client: 'QNB (Qatar National Bank)',
     employer: 'Publicis Media Qatar',
     role: 'Digital Lead',
     period: 'May – Nov 2025',
@@ -239,19 +239,19 @@ export const CASES = [
     platforms: ['Google Search', 'GA4', 'Meta', 'Programmatic'],
     objective: 'Qualified leads for loans, cards, accounts and digital banking',
     title: 'A search strategy to close a share-of-search gap',
-    card: 'The bank had a smaller share of banking searches than its main rival. I diagnosed the gap and built a bilingual Google Search plan split by product intent.',
-    summary: 'The bank was getting a smaller share of banking searches than its main competitor. I diagnosed the gap, then proposed a bilingual Google Search structure that follows how people shop for loans, cards and accounts, with the budget split by intent.',
+    card: 'QNB had a smaller share of banking searches than its main rival. I diagnosed the gap and built a bilingual Google Search plan split by product intent.',
+    summary: 'QNB was getting a smaller share of banking searches than its main competitor. I diagnosed the gap, then proposed a bilingual Google Search structure that follows how people shop for loans, cards and accounts, with the budget split by intent.',
     big: ['13.8 pts', 'share-of-search gap to the market leader'],
     stats: [
-      ['25.3%', 'the bank’s share of search'],
+      ['25.3%', 'QNB’s share of search'],
       ['39.1%', 'the leading competitor’s share'],
-      ['QAR 200K', 'media plan I built for the bank’s app campaign'],
+      ['QAR 200K', 'media plan I built for QNB’s app campaign'],
     ],
     challenge: [
       'Turn banking search demand into qualified leads for loans, cards, savings and digital services. Protect the brand’s own searches. Win more of the high-intent prospects who were comparing banks.',
     ],
     insight: [
-      'Our research put the bank at 25.3% share of search against 39.1% for the leading competitor, a gap of 13.8 points. That told us where demand was leaking.',
+      'Our research put QNB at 25.3% share of search against 39.1% for the leading competitor, a gap of 13.8 points. That told us where demand was leaking.',
       'Banking searches split by product and by language. Someone looking for a salary-transfer loan in Arabic needs a different ad and page from someone comparing travel cards in English. One broad campaign can’t answer both well, so the structure had to follow the product a person is looking for.',
     ],
     approach: 'Eight budget pillars, each with a clear job: protect the brand, capture product demand, intercept competitor searches, re-engage past visitors, and keep a reserve for seasonal spikes.',
@@ -261,14 +261,14 @@ export const CASES = [
       'Competitor-switch terms answered with compliant value messages.',
       'RLSA to re-engage past website visitors, and match-type tests to control cost.',
     ],
-    outcome: 'Alongside search, I created media plans for the bank’s campaigns, including a QAR 200K plan for its mobile app (July – December 2025), a telecom partner offer, a cinema partnership and a digital services launch. This case shows the diagnosis, the structure and the plans. The Google Ads screenshot below shows the structure live in Q3 2025: campaigns split by product, brand and generic terms separated, and competitor-switch campaigns running. The strongest brand and product campaigns reached 17–25% click-through at $0.04–$0.19 a click.',
+    outcome: 'Alongside search, I created media plans for QNB’s campaigns, including a QAR 200K plan for its mobile app (July – December 2025), a telecom partner offer, a cinema partnership and a digital services launch. This case shows the diagnosis, the structure and the plans. The Google Ads screenshot below shows the structure live in Q3 2025: campaigns split by product, brand and generic terms separated, and competitor-switch campaigns running. The strongest brand and product campaigns reached 17–25% click-through at $0.04–$0.19 a click.',
     shots: [
       { src: 'bank-search-q3.jpg', h: 843, wide: true, title: 'Google Ads · search campaigns · Q3 2025', caption: 'Campaigns by product (accounts, loans, cards, mortgages, insurance), with brand and generic terms split and competitor-switch campaigns running. Interaction rate is click-through for search. The quarter comes from the campaign names; the date range isn’t visible in the capture.' },
     ],
     relevance: 'Any business with several products and competitors bidding on the same searches can use this: protect brand terms, split by product intent, speak the customer’s language, and keep money back for demand spikes.',
     visuals: ['sos', 'alloc', 'steps'],
     data: {
-      sos: [['Leading competitor', 39.1, false], ['The bank', 25.3, true]],
+      sos: [['Leading competitor', 39.1, false], ['QNB', 25.3, true]],
       alloc: [
         ['Loans', 20, 'Personal, salary-transfer and auto loan demand'],
         ['Brand protection', 15, 'Always-on brand coverage, Arabic and English, misspellings'],
@@ -286,7 +286,7 @@ export const CASES = [
         ['Scale', 'Optimise and scale what works'],
       ],
     },
-    evidence: 'Sources: my June 2025 search strategy proposal, the bank’s campaign tracker and a Google Ads screenshot of Q3 2025 campaigns. Share of search is a historical benchmark used for diagnosis, not a campaign result. Budget split is the proposed plan. Click-through and cost per click are per campaign, not an account total. Client and competitor names withheld.',
+    evidence: 'Sources: my June 2025 search strategy proposal, QNB’s campaign tracker and a Google Ads screenshot of Q3 2025 campaigns. Share of search is a historical benchmark used for diagnosis, not a campaign result. Budget split is the proposed plan. Click-through and cost per click are per campaign, not an account total. Competitor names withheld.',
     pending: ['Google Ads screenshot shows no conversions or account totals; add CPL/leads if a report is available.'],
   },
   {
