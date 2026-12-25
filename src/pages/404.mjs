@@ -11,6 +11,7 @@ export default () => ({
     <p class="lead">Try one of these instead.</p>
     <div class="btns" style="margin-top:32px">
       <a class="btn btn-primary" href="/">Home</a>
+      <a class="btn btn-outline" href="/portfolio/">Portfolio</a>
       <a class="btn btn-outline" href="/real-estate#listings">Properties</a>
       <a class="btn btn-outline" href="/ai-academy">AI Academy</a>
     </div>

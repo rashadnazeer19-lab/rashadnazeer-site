@@ -672,3 +672,15 @@ dialog.shotbox figcaption { display: grid; gap: 4px; color: #E8EFEC; font-size: 
 dialog.shotbox figcaption strong { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--mint); }
 .sb-close { position: absolute; top: -14px; right: -14px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #fff; color: var(--ink); font-size: 24px; line-height: 1; cursor: pointer; box-shadow: var(--shadow); }
 .sb-open { display: inline-block; margin-top: 10px; color: var(--mint); font-size: 14px; font-weight: 600; }
+
+/* portfolio: way back to the main site (removed on portfolio.rashadnazeer.lk) */
+.pf-back { background: var(--night, #0C1F19); font-size: 14px; }
+.pf-back a { display: inline-flex; gap: 8px; align-items: center; min-height: 40px; color: #DCE7E2; text-decoration: none; }
+.pf-back a:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.nav-links a[aria-current="true"] { color: var(--ink); }
+.nav-links a[aria-current="true"]:not(.btn)::after { transform: scaleX(1); }
+.nav-links .pf-menu-home { display: none; }
+@media (max-width: 900px) { .nav-links .pf-menu-home { display: block; } }
+/* keep the menu on one line on tablets and small laptops */
+.brand-name, .nav-links a { white-space: nowrap; }
+@media (min-width: 901px) and (max-width: 1080px) { .nav-links { gap: 18px; font-size: 14.5px; } .pf-pill { display: none; } }

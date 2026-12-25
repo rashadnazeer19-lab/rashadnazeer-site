@@ -15,15 +15,21 @@ export default (ctx) => {
   const SHOT_V = 2; // bump when a screenshot file changes (images are cached for 30 days)
 
   // ---------- chrome ----------
-  const header = `<header class="site-header">
+  // [data-main-only] = links back to rashadnazeer.lk. functions/_middleware.js removes them on
+  // portfolio.rashadnazeer.lk, so the link shared with clients stays portfolio-only.
+  const cur = (on, v = 'page') => (on ? ` aria-current="${v}"` : '');
+  const homeCrumb = '<span data-main-only><a href="/">Home</a> / </span>';
+  const header = (active = '') => `<div class="pf-back" data-main-only><div class="wrap"><a href="/"><span aria-hidden="true">←</span> Back to main site</a></div></div>
+<header class="site-header">
   <nav class="nav" aria-label="Portfolio">
     <a class="brand" href="./" aria-label="Rashad Nazeer portfolio home"><span class="brand-mark" aria-hidden="true">RN</span><span class="brand-name">Rashad Nazeer</span><span class="pf-pill">Portfolio</span></a>
     <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
     <div class="nav-links" id="nav-links">
-      <a href="./#work">Case studies</a>
+      <a href="./#work"${cur(active === 'case', 'true')}>Case studies</a>
       <a href="./#approach">Approach</a>
       <a href="./#experience">Experience</a>
-      <a href="screenshots">Screenshots</a>
+      <a href="screenshots"${cur(active === 'screenshots')}>Screenshots</a>
+      <a class="pf-menu-home" data-main-only href="/">Back to main site</a>
       <a class="btn btn-primary btn-sm" data-wa="${esc(hire)}" href="#contact">WhatsApp me</a>
     </div>
   </nav>
@@ -35,7 +41,7 @@ export default (ctx) => {
       <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">RN</span><span class="brand-name">Rashad Nazeer</span></a>
       <p>Performance marketing: Meta, Google and retail media. Based in Kandy, Sri Lanka, working with teams in the US, the Gulf and Asia.</p>
     </div>
-    <div><h4>Portfolio</h4><ul>${D.CASES.map((c) => `<li><a href="${c.slug}">${esc(c.title)}</a></li>`).join('')}</ul></div>
+    <div><h4>Portfolio</h4><ul>${D.CASES.map((c) => `<li><a href="${c.slug}">${esc(c.title)}</a></li>`).join('')}<li><a href="screenshots">Campaign screenshots</a></li><li data-main-only><a href="/">← Main site</a></li></ul></div>
     <div><h4>Contact</h4><ul>
       <li><a data-wa="${esc(hire)}" href="#">WhatsApp</a></li>
       ${settings.email ? `<li><a href="mailto:${esc(settings.email)}">${esc(settings.email)}</a></li>` : ''}
@@ -172,13 +178,13 @@ export default (ctx) => {
       description: c.card,
       path: `/portfolio/${c.slug}`,
       canonical: `${D.PF_URL}/${c.slug}`,
-      header, footer,
+      header: header('case'), footer,
       type: 'article',
       schema: ld({ '@type': 'Article', headline: c.title, description: c.card, author: PERSON, url: `${D.PF_URL}/${c.slug}`, about: c.platforms.join(', ') }),
       body: `
 <section class="page-hero dark pf-hero">
   <div class="wrap">
-    <nav class="crumbs reveal" aria-label="Breadcrumb"><a href="./">Portfolio</a> / Case ${c.no}</nav>
+    <nav class="crumbs reveal" aria-label="Breadcrumb">${homeCrumb}<a href="./">Portfolio</a> / Case ${c.no}</nav>
     <p class="eyebrow reveal">${esc(c.client)}</p>
     <h1 class="h1 reveal" style="max-width:900px">${esc(c.title)}</h1>
     <p class="lead reveal" style="max-width:760px">${esc(c.summary)}</p>
@@ -222,7 +228,7 @@ ${cta()}`,
     description: 'Case studies from Rashad Nazeer: Meta and Google Ads, B2B lead generation, event registrations, enterprise search and US retail media, with the numbers and where they come from.',
     path: '/portfolio/',
     canonical: `${D.PF_URL}/`,
-    header, footer,
+    header: header(), footer,
     schema: ld({ '@type': 'ProfilePage', name: 'Rashad Nazeer, performance marketing portfolio', url: `${D.PF_URL}/`, mainEntity: PERSON }),
     body: `
 <section class="page-hero dark pf-hero pf-hub-hero">
@@ -314,14 +320,14 @@ ${cta()}`,
     description: 'This page does not exist.',
     path: '/portfolio/404',
     noindex: true,
-    header, footer,
+    header: header(), footer,
     body: `
 <section class="page-hero ivory" style="min-height:60vh;display:grid;align-items:center">
   <div class="wrap">
     <p class="eyebrow">404</p>
     <h1 class="h1">This page doesn’t exist.</h1>
     <p class="lead">The case studies are all on the portfolio home page.</p>
-    <div class="btns" style="margin-top:32px"><a class="btn btn-primary" href="./">See the case studies</a></div>
+    <div class="btns" style="margin-top:32px"><a class="btn btn-primary" href="./#work">See the case studies</a><a class="btn btn-outline" href="screenshots">Campaign screenshots</a><a class="btn btn-outline" data-main-only href="/">Main site</a></div>
   </div>
 </section>`,
   };
@@ -334,12 +340,12 @@ ${cta()}`,
     description: `Real screenshots from the ad accounts behind Rashad Nazeer’s case studies: ${plats.join(', ')}. Dated, with captions and links to each case.`,
     path: '/portfolio/screenshots',
     canonical: `${D.PF_URL}/screenshots`,
-    header, footer,
+    header: header('screenshots'), footer,
     schema: ld({ '@type': 'CollectionPage', name: 'Campaign screenshots', url: `${D.PF_URL}/screenshots`, author: PERSON }),
     body: `
 <section class="page-hero dark pf-hero">
   <div class="wrap">
-    <nav class="crumbs reveal" aria-label="Breadcrumb"><a href="./">Portfolio</a> / Screenshots</nav>
+    <nav class="crumbs reveal" aria-label="Breadcrumb">${homeCrumb}<a href="./">Portfolio</a> / Screenshots</nav>
     <p class="eyebrow reveal">Proof</p>
     <h1 class="h1 reveal">Campaign screenshots</h1>
     <p class="lead reveal" style="max-width:760px">${esc(SHOT_NOTE)} Each one is dated and linked to the case study it supports. Click any screenshot to enlarge it.</p>
