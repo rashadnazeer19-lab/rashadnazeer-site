@@ -8,6 +8,14 @@ Personal use only. It is never linked from the public site.
 - **People**: add a friend (name, optional phone for WhatsApp reminders, note).
 - **Loans**: each one is either *I lent* (they owe you) or *I borrowed* (you owe them). Amount, currency (LKR by default; USD, AED, SAR, QAR, GBP, EUR, INR, AUD, CAD, SGD), date lent, optional due date, reason, note, files.
 - **Repayments**: money coming back to you, or you paying back. Record each instalment with date, note and a receipt. "Paid in full" settles the rest in one tap. A repayment can never take a loan below zero.
+- **Monthly payments**: an amount that repeats every month, either way (e.g. a friend's share of your credit card).
+  Set the due day, the first month, and a fixed number of months or "until I stop it".
+  - A month is owed from its 1st, due on the due day, and overdue the day after. The 29th to 31st fall on the last day of shorter months.
+  - Mark a month paid in one tap, or record any amount: extra goes to the oldest unpaid months. Months can be paid up to a year early.
+  - A new amount or due day starts from the month you choose; earlier months keep theirs.
+  - Paused months are never owed. With a fixed number of months, the plan runs longer to make up for them.
+  - Ending keeps the history and anything unpaid. Home shows each month across everyone, with arrows to look back or ahead.
+  - What is owed now is added to "Owed to you" / "You owe" and shown as "Includes … of monthly payments". Loan figures don't change.
 - **Files**: photos, PDFs and documents up to 15 MB each, on a loan or a repayment.
 - **Overview**: owed to you and you owe, per currency, with the net when both exist. Who is overdue or due within
   7 days. Filters: Open / Owe me / I owe / Settled. Search looks at everyone.
@@ -16,6 +24,8 @@ Personal use only. It is never linked from the public site.
 ## How it's built
 - Cloudflare Pages: static UI in `public/` (no build step), API in `functions/api/[[path]].js`.
 - D1 (SQLite) for records (`migrations/`), R2 for files. Amounts are stored in cents.
+- Monthly payments: `plans`, `plan_terms` (amount and due day from a month on), `plan_pauses`, `plan_payments`.
+  Months are worked out in `lib/plans.js`, never stored, so none can exist twice. `npm test` covers that logic.
 - `functions/_middleware.js` checks the Cloudflare Access sign-in on **every** request, so the
   `*.pages.dev` address is locked too. If the Access settings are missing, the app refuses to open.
 

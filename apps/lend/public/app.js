@@ -46,9 +46,28 @@
     out: '<path d="M12 19V5M5 12l7-7 7 7"/>',
     hand: '<path d="M7 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1V4.5a1.5 1.5 0 0 1 3 0V10m0 0V5.5a1.5 1.5 0 0 1 3 0V12m0-3.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.6-2.2L3.6 14.5a1.6 1.6 0 0 1 2.4-2.1L7 13.5"/>',
     wa: '<path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.4-2-1-1 .8a4 4 0 0 1-2.1-2.1l.8-1-1-2z"/>',
+    repeat: '<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',
+    pause: '<path d="M9 5v14M15 5v14"/>',
+    play: '<path d="M7 4.5v15l12-7.5z"/>',
+    stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   };
   const icon = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n] || ''}</svg>`;
+
+  // ---------- months ('YYYY-MM') ----------
+  const thisMonth = () => today().slice(0, 7);
+  const addMonths = (m, n) => {
+    const [y, mo] = m.split('-').map(Number);
+    const i = y * 12 + mo - 1 + n;
+    return `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`;
+  };
+  const monthRange = (from, to) => { const out = []; for (let m = from; m <= to; m = addMonths(m, 1)) out.push(m); return out; };
+  const monthName = (m) => new Date(`${m}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  const shortMonth = (m) => new Date(`${m}-01T00:00:00`).toLocaleDateString('en-GB', m.slice(0, 4) === today().slice(0, 4) ? { month: 'long' } : { month: 'short', year: 'numeric' });
+  const dueDate = (m, day) => { const [y, mo] = m.split('-').map(Number); return `${m}-${String(Math.min(day, new Date(y, mo, 0).getDate())).padStart(2, '0')}`; };
+  const ordinal = (n) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
+  const dueDayText = (d) => (d === 31 ? 'the last day of the month' : `the ${ordinal(d)}`);
+  const joinAnd = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
 
   let toastTimer;
   const toast = (msg, bad = false) => {
@@ -100,11 +119,23 @@
   const sumBy = (rows, dir) => {
     const out = {};
     for (const t of rows) if (t.direction === dir) {
-      const c = (out[t.currency] ||= { principal: 0, paid: 0, out: 0 });
-      c.principal += t.principal; c.paid += t.paid; c.out += t.outstanding;
+      const c = (out[t.currency] ||= { principal: 0, paid: 0, out: 0, monthly: 0 });
+      c.principal += t.principal; c.paid += t.paid; c.out += t.outstanding; c.monthly += t.monthly || 0;
     }
     return out;
   };
+  // Loan totals plus whatever is owed right now on monthly payments (kept apart in `monthly`).
+  const withMonthly = (totals, plans) => {
+    const rows = totals.map((t) => ({ ...t }));
+    for (const pl of plans) {
+      if (pl.owed <= 0) continue;
+      let t = rows.find((r) => r.direction === pl.direction && r.currency === pl.currency);
+      if (!t) rows.push(t = { direction: pl.direction, currency: pl.currency, principal: 0, paid: 0, outstanding: 0 });
+      t.outstanding += pl.owed; t.monthly = (t.monthly || 0) + pl.owed;
+    }
+    return rows;
+  };
+  const isLive = (pl) => pl.state !== 'ended' || pl.owed > 0;
   const has = (p, dir) => p.totals.some((t) => t.outstanding > 0 && (!dir || t.direction === dir));
   const netText = (lent, borrowed, them = 'they') => {
     const lines = [];
@@ -122,15 +153,25 @@
   async function renderHome() {
     document.title = 'Lend';
     let data;
-    try { data = await api('/api/summary'); } catch (e) { return showError(e); }
+    try { data = await api(`/api/summary?today=${today()}`); } catch (e) { return showError(e); }
     state.currencies = data.currencies;
-    state.people = data.people;
+    state.plans = data.plans;
+    state.people = data.people.map((p) => {
+      const plans = data.plans.filter((pl) => pl.person_id === p.id);
+      const next_due = { ...p.next_due };
+      let last = p.last_activity;
+      for (const pl of plans) {
+        if (pl.next_due && (!next_due[pl.direction] || pl.next_due < next_due[pl.direction])) next_due[pl.direction] = pl.next_due;
+        if (pl.last_paid > last) last = pl.last_paid;
+      }
+      return { ...p, plans, next_due, last_activity: last, totals: withMonthly(p.totals, plans) };
+    });
 
-    const rows = data.people.flatMap((p) => p.totals);
+    const rows = state.people.flatMap((p) => p.totals);
     const lent = sumBy(rows, 'lent');
     const borrowed = sumBy(rows, 'borrowed');
-    const owingYou = data.people.filter((p) => has(p, 'lent')).length;
-    const youOwe = data.people.filter((p) => has(p, 'borrowed')).length;
+    const owingYou = state.people.filter((p) => has(p, 'lent')).length;
+    const youOwe = state.people.filter((p) => has(p, 'borrowed')).length;
 
     const side = (title, sums, sub, cls, verb) => {
       const curs = Object.entries(sums).sort((a, b) => b[1].out - a[1].out || b[1].principal - a[1].principal);
@@ -139,12 +180,14 @@
         ? shown.map(([cur, c], i) => `<div class="hero-amt${i ? ' minor' : ''}">${moneyHtml(c.out, cur)}</div>`).join('')
         : `<div class="hero-amt">${moneyHtml(0, state.lastCurrency)}</div>`;
       const main = curs[0];
+      const monthly = curs.filter(([, c]) => c.monthly > 0).map(([cur, c]) => money(c.monthly, cur)).join(' and ');
       const pct = main && main[1].principal ? Math.round((main[1].paid / main[1].principal) * 100) : 0;
       return `<div class="hero-side ${cls}">
         <p class="eyebrow">${title}</p>
         <div class="hero-amts">${amts}</div>
         <p class="hero-sub">${sub}</p>
-        ${main ? `<div class="meter" title="${pct}% repaid"><i style="width:${pct}%"></i></div><p class="hero-mini num">${esc(money(main[1].paid, main[0]))} of ${esc(money(main[1].principal, main[0]))} ${verb}</p>` : ''}
+        ${monthly ? `<p class="hero-mini num">Includes ${esc(monthly)} of monthly payments</p>` : ''}
+        ${main?.[1].principal ? `<div class="meter" title="${pct}% repaid"><i style="width:${pct}%"></i></div><p class="hero-mini num">${esc(money(main[1].paid, main[0]))} of ${esc(money(main[1].principal, main[0]))} ${verb}</p>` : ''}
       </div>`;
     };
     const net = netText(lent, borrowed);
@@ -159,6 +202,8 @@
         ${net ? `<p class="hero-net">${net}</p>` : ''}
       </section>
 
+      <div id="month"></div>
+
       <div class="toolbar">
         <label class="search"><span class="sr-only">Search people</span>${icon('search')}<input id="q" type="search" placeholder="Search people" value="${esc(state.query)}" autocomplete="off"></label>
         <div class="seg" role="group" aria-label="Show">
@@ -168,7 +213,54 @@
       </div>
       <div class="list" id="people"></div>
       <p class="foot">Only you can see this page.</p>`;
+    drawMonth();
     drawPeople();
+  }
+
+  // This month across everyone, with arrows to look at other months.
+  const monthTag = (m, cur) => m.balance <= 0 ? `<span class="tag ok">${icon('check')}${m.upcoming ? 'Paid early' : 'Paid'}</span>`
+    : `${m.paid ? `<span class="tag due">Part-paid · ${esc(money(m.balance, cur))} left</span>` : ''}${m.late ? `<span class="tag late">${icon('clock')}Overdue · was due ${esc(fmtShortDate(m.due_on))}</span>` : m.paid ? '' : `<span class="tag${m.upcoming ? '' : ' due'}">Due ${esc(fmtShortDate(m.due_on))}</span>`}`;
+
+  function drawMonth() {
+    const box = $('#month');
+    if (!box) return;
+    const plans = state.plans || [];
+    if (!plans.length) { box.innerHTML = ''; return; }
+    const now = thisMonth();
+    const min = plans.reduce((a, pl) => (pl.start_month < a ? pl.start_month : a), now);
+    const max = addMonths(now, 12);
+    const sel = state.month >= min && state.month <= max ? state.month : now;
+    const people = new Map(state.people.map((p) => [p.id, p]));
+    const rows = plans.map((pl) => ({ pl, m: pl.months.find((m) => m.month === sel) })).filter((r) => r.m)
+      .sort((a, b) => (a.m.balance <= 0) - (b.m.balance <= 0) || a.m.due_on.localeCompare(b.m.due_on));
+    const sums = {};
+    for (const { pl, m } of rows) {
+      const t = (sums[`${pl.direction} ${pl.currency}`] ||= { dir: pl.direction, cur: pl.currency, amount: 0, paid: 0 });
+      t.amount += m.amount; t.paid += m.paid;
+    }
+    const lines = Object.values(sums).sort((a, b) => b.dir.localeCompare(a.dir))
+      .map((t) => `<b class="num">${esc(money(t.paid, t.cur))}</b> of ${esc(money(t.amount, t.cur))} ${t.dir === 'lent' ? 'received' : 'paid by you'}`);
+    box.innerHTML = `<section class="month" aria-label="Monthly payments">
+      <div class="month-head">
+        <div><p class="eyebrow">Monthly payments</p><h2>${esc(monthName(sel))}</h2></div>
+        <div class="month-nav">
+          ${sel === now ? '' : '<button class="btn btn-ghost btn-sm" data-month="">This month</button>'}
+          <button class="icon-btn flip" data-month="${addMonths(sel, -1)}" aria-label="Previous month"${sel <= min ? ' disabled' : ''}>${icon('chev')}</button>
+          <button class="icon-btn" data-month="${addMonths(sel, 1)}" aria-label="Next month"${sel >= max ? ' disabled' : ''}>${icon('chev')}</button>
+        </div>
+      </div>
+      ${lines.length ? `<p class="month-sum">${lines.join('<br>')}</p>` : `<p class="month-sum">Nothing due in ${esc(monthName(sel))}.</p>`}
+      <ul>${rows.map(({ pl, m }) => {
+        const p = people.get(pl.person_id);
+        const older = sel === now ? pl.months.filter((x) => x.month < sel && x.balance > 0) : [];
+        return `<li class="${pl.direction}">
+          <a href="#/p/${esc(pl.person_id)}"><span class="person-name">${esc(p?.name)}</span><span class="person-sub">${pl.direction === 'borrowed' ? 'You pay · ' : ''}${esc(pl.title)}</span>
+            <span class="month-tags">${monthTag(m, pl.currency)}${older.length ? `<span class="tag late">${plural(older.length, 'earlier month')} unpaid</span>` : ''}</span></a>
+          <b class="num">${esc(money(m.amount, pl.currency))}</b>
+          ${m.balance > 0 ? `<button class="tick" data-act="plan-paid" data-id="${esc(pl.id)}" data-m="${m.month}" aria-label="Mark ${esc(p?.name)}, ${esc(monthName(m.month))} as paid" title="Mark as paid">${icon('check')}</button>` : `<span class="tick done" aria-hidden="true">${icon('check')}</span>`}
+        </li>`;
+      }).join('')}</ul>
+    </section>`;
   }
 
   function drawPeople() {
@@ -181,8 +273,9 @@
         if (q) return p.name.toLowerCase().includes(q) || (p.phone || '').includes(q); // search looks at everyone
         if (f === 'in') return has(p, 'lent');
         if (f === 'out') return has(p, 'borrowed');
-        if (f === 'settled') return !has(p) && p.loans > 0;
-        return has(p) || p.loans === 0;
+        const live = p.plans.some(isLive);
+        if (f === 'settled') return !has(p) && !live && p.loans + p.plans.length > 0;
+        return has(p) || live || p.loans + p.plans.length === 0;
       })
       .sort((a, b) => (b.last_activity || b.created_at).localeCompare(a.last_activity || a.created_at));
 
@@ -201,7 +294,8 @@
     }
     box.innerHTML = list.map((p, i) => {
       const open = p.totals.filter((t) => t.outstanding > 0).sort((a, b) => (a.direction === 'lent' ? -1 : 1) - (b.direction === 'lent' ? -1 : 1));
-      const settled = p.loans > 0 && !open.length;
+      const live = p.plans.filter(isLive).length;
+      const settled = p.loans + p.plans.length > 0 && !open.length;
       const dueTag = (dir) => {
         const d = p.next_due?.[dir];
         if (!d) return '';
@@ -211,12 +305,13 @@
         return '';
       };
       const sub = [
-        p.loans ? plural(p.open_loans, 'open loan') : 'No loans yet',
+        p.loans ? plural(p.open_loans, 'open loan') : p.plans.length ? '' : 'No loans yet',
+        live ? `${live} monthly` : '',
         p.last_activity ? `Last activity ${fmtShortDate(p.last_activity)}` : '',
       ].filter(Boolean).map(esc).join(' · ');
       const right = open.length
         ? open.map((t) => `<span class="amt-line ${t.direction}"><b class="num">${esc(money(t.outstanding, t.currency))}</b><span>${t.direction === 'lent' ? 'owes you' : 'you owe'}</span></span>`).join('')
-        : settled ? `<span class="tag ok">${icon('check')}Settled</span>` : '';
+        : settled ? `<span class="tag ok">${icon('check')}${live ? 'Up to date' : 'Settled'}</span>` : '';
       return `<a class="person" href="#/p/${esc(p.id)}" style="animation-delay:${Math.min(i, 10) * 30}ms">
         <span class="avatar" aria-hidden="true">${esc(initials(p.name))}</span>
         <span class="person-main">
@@ -232,14 +327,15 @@
   // ---------- person ----------
   async function renderPerson(id) {
     let data;
-    try { data = await api(`/api/people/${encodeURIComponent(id)}`); } catch (e) { return showError(e); }
+    try { data = await api(`/api/people/${encodeURIComponent(id)}?today=${today()}`); } catch (e) { return showError(e); }
     state.currencies = data.currencies;
     state.person = data;
-    const { person, loans } = data;
+    state.plans = data.plans;
+    const { person, loans, plans } = data;
     const first = person.name.split(' ')[0];
     document.title = `${person.name} · Lend`;
 
-    const rows = loans.map((l) => ({ direction: l.direction, currency: l.currency, principal: l.amount, paid: l.paid, outstanding: l.balance }));
+    const rows = withMonthly(loans.map((l) => ({ direction: l.direction, currency: l.currency, principal: l.amount, paid: l.paid, outstanding: l.balance })), plans);
     const lent = sumBy(rows, 'lent');
     const borrowed = sumBy(rows, 'borrowed');
     const open = loans.filter((l) => l.balance > 0).sort((a, b) => a.lent_on.localeCompare(b.lent_on));
@@ -250,13 +346,20 @@
       ? `https://wa.me/${phoneDigits}?text=${encodeURIComponent(`Hi ${first}, just a friendly reminder about the ${owedText} balance. No rush, thanks!`)}`
       : '';
 
+    const livePlans = plans.filter(isLive);
+    const oldPlans = plans.filter((pl) => !isLive(pl));
+    const under = (c, cur, lentWord, paidWord) => [
+      c.principal ? `of ${money(c.principal, cur)} ${lentWord} · ${money(c.paid, cur)} ${paidWord}` : '',
+      c.monthly ? (c.principal ? `includes ${money(c.monthly, cur)} monthly` : 'Monthly payments due now') : '',
+    ].filter(Boolean).map(esc).join(' · ');
     const cards = [
       ...Object.entries(lent).filter(([, c]) => c.out > 0).map(([cur, c]) =>
-        `<div class="total"><p class="eyebrow">Owes you</p><b class="num">${esc(money(c.out, cur))}</b><span>of ${esc(money(c.principal, cur))} lent · ${esc(money(c.paid, cur))} repaid</span></div>`),
+        `<div class="total"><p class="eyebrow">Owes you</p><b class="num">${esc(money(c.out, cur))}</b><span>${under(c, cur, 'lent', 'repaid')}</span></div>`),
       ...Object.entries(borrowed).filter(([, c]) => c.out > 0).map(([cur, c]) =>
-        `<div class="total owe"><p class="eyebrow">You owe</p><b class="num">${esc(money(c.out, cur))}</b><span>of ${esc(money(c.principal, cur))} borrowed · ${esc(money(c.paid, cur))} paid back</span></div>`),
+        `<div class="total owe"><p class="eyebrow">You owe</p><b class="num">${esc(money(c.out, cur))}</b><span>${under(c, cur, 'borrowed', 'paid back')}</span></div>`),
     ];
     if (!cards.length && loans.length) cards.push(`<div class="total settled"><p class="eyebrow">All settled</p><b>Nothing owed</b><span>Every loan with ${esc(first)} is paid back in full</span></div>`);
+    if (!cards.length && plans.length) cards.push(`<div class="total settled"><p class="eyebrow">Up to date</p><b>Nothing owed</b><span>No monthly payment is waiting</span></div>`);
     const net = netText(lent, borrowed, first);
 
     app.innerHTML = `
@@ -281,12 +384,15 @@
       <div class="btns actions">
         <button class="btn btn-primary" data-act="add-loan" data-dir="lent">${icon('plus')}I lent</button>
         <button class="btn btn-outline" data-act="add-loan" data-dir="borrowed">${icon('plus')}I borrowed</button>
+        <button class="btn btn-outline" data-act="add-plan">${icon('repeat')}Monthly payment</button>
         <button class="btn btn-outline" data-act="add-repayment" ${open.length ? '' : 'disabled'}>${icon('in')}Record repayment</button>
         ${remind ? `<a class="btn btn-ghost" href="${esc(remind)}" target="_blank" rel="noopener">${icon('wa')}Remind</a>` : ''}
       </div>
-      ${loans.length ? '' : `<div class="empty"><div class="empty-art">${icon('hand')}</div><h2>No loans yet</h2><p>Record money you lent to ${esc(first)}, or borrowed from them.</p><div class="btns" style="justify-content:center"><button class="btn btn-primary" data-act="add-loan" data-dir="lent">${icon('plus')}I lent</button><button class="btn btn-outline" data-act="add-loan" data-dir="borrowed">${icon('plus')}I borrowed</button></div></div>`}
+      ${livePlans.length ? `<div class="section-h"><h2>Monthly payments</h2><span>${livePlans.length > 1 ? livePlans.length : ''}</span></div>${livePlans.map(planCard).join('')}` : ''}
+      ${loans.length || plans.length ? '' : `<div class="empty"><div class="empty-art">${icon('hand')}</div><h2>No loans yet</h2><p>Record money you lent to ${esc(first)}, or borrowed from them. For an amount that repeats, like a share of your credit card, use Monthly payment.</p><div class="btns" style="justify-content:center"><button class="btn btn-primary" data-act="add-loan" data-dir="lent">${icon('plus')}I lent</button><button class="btn btn-outline" data-act="add-loan" data-dir="borrowed">${icon('plus')}I borrowed</button></div></div>`}
       ${open.length ? `<div class="section-h"><h2>Open loans</h2><span>${plural(open.length, 'loan')}</span></div>${open.map(loanCard).join('')}` : ''}
       ${closed.length ? `<details class="settled-group"${open.length ? '' : ' open'}><summary>${icon('chev')}Settled loans (${closed.length})</summary>${closed.map(loanCard).join('')}</details>` : ''}
+      ${oldPlans.length ? `<details class="settled-group"><summary>${icon('chev')}Ended monthly payments (${oldPlans.length})</summary>${oldPlans.map(planCard).join('')}</details>` : ''}
     `;
   }
 
@@ -335,6 +441,73 @@
         <button class="btn btn-ghost btn-sm" data-act="attach" data-id="${esc(l.id)}">${icon('clip')}Attach</button>
         <button class="btn btn-ghost btn-sm" data-act="edit-loan" data-id="${esc(l.id)}">${icon('edit')}Edit</button>
         <button class="btn btn-ghost btn-sm" data-act="delete-loan" data-id="${esc(l.id)}">${icon('trash')}Delete</button>
+      </div>
+    </article>`;
+  }
+
+  // ---------- monthly payment card ----------
+  const lastPaidMonth = (pl) => pl.months.filter((m) => m.paid > 0).map((m) => m.month).pop() || '';
+
+  function planCard(pl) {
+    const mine = pl.direction === 'borrowed';
+    const now = thisMonth();
+    const shown = pl.months.filter((m) => (m.upcoming ? m.paid > 0 : m.balance > 0 || m.month === now)).reverse();
+    const older = [...pl.months.filter((m) => !m.upcoming && !shown.includes(m)), ...pl.skipped.map((month) => ({ month, skipped: true }))]
+      .sort((a, b) => b.month.localeCompare(a.month));
+    const row = (m) => {
+      if (m.skipped) return `<li><span class="dot off">${icon('pause')}</span><span class="t-main">${esc(shortMonth(m.month))}</span><span class="t-date">Paused</span></li>`;
+      return `<li>
+        <span class="dot${m.balance > 0 ? (m.late ? ' bad' : ' wait') : ''}">${icon(m.balance > 0 ? 'clock' : 'check')}</span>
+        <span class="t-main"><b>${esc(shortMonth(m.month))}</b> <span class="num nowrap">${esc(money(m.amount, pl.currency))}</span>
+          <span class="month-tags">${monthTag(m, pl.currency)}</span>
+          ${m.payments.map((p) => `<span class="pay-line"><span><b class="num">${esc(money(p.amount, pl.currency))}</b> ${mine ? 'you paid' : 'received'} ${esc(fmtShortDate(p.paid_on))}${p.note ? ` · ${esc(p.note)}` : ''}</span><button class="x" data-act="delete-plan-payment" data-id="${esc(p.id)}" aria-label="Delete this payment">${icon('trash')}</button></span>`).join('')}
+        </span>
+        ${m.balance > 0 ? `<button class="btn btn-outline btn-sm" data-act="plan-paid" data-id="${esc(pl.id)}" data-m="${m.month}">Mark paid</button>` : ''}
+      </li>`;
+    };
+    const paidCount = pl.months.filter((m) => m.balance <= 0).length;
+    const length = pl.end_month ? `${plural(paidCount, 'month')} paid · Last month ${shortMonth(pl.last_month || pl.end_month)}` : pl.payment_count ? `${paidCount} of ${pl.payment_count} months paid` : 'Until you stop it';
+    const tags = [
+      pl.owed > 0 ? `<span class="tag${mine ? ' owe' : ''}">${mine ? 'You owe' : 'They owe'} ${esc(money(pl.owed, pl.currency))}</span>` : '',
+      pl.late_months ? `<span class="tag late">${icon('clock')}${plural(pl.late_months, 'month')} overdue</span>` : '',
+      pl.state === 'paused' ? `<span class="tag">${icon('pause')}Paused</span>` : pl.state === 'ended' ? '<span class="tag">Ended</span>'
+        : pl.state === 'upcoming' ? `<span class="tag">Starts ${esc(shortMonth(pl.start_month))}</span>` : !pl.owed ? `<span class="tag ok">${icon('check')}Up to date</span>` : '',
+    ].join('');
+    const info = [
+      pl.next_change && pl.state !== 'ended' ? `Changes to ${money(pl.next_change.amount, pl.currency)}, due on ${dueDayText(pl.next_change.due_day)}, from ${monthName(pl.next_change.from_month)}.` : '',
+      pl.state === 'paused' && pl.pause?.to_month ? `Starts again in ${monthName(addMonths(pl.pause.to_month, 1))}.` : '',
+      pl.state !== 'paused' && pl.state !== 'ended' && pl.pause ? `Pauses from ${monthName(pl.pause.from_month)}.` : '',
+      !pl.owed && pl.next_due && pl.state !== 'paused' ? `Next one is due ${fmtDate(pl.next_due)}.` : '',
+    ].filter(Boolean).join(' ');
+    const p = state.person.person;
+    const phone = (p.phone || '').replace(/\D/g, '');
+    const owedMonths = pl.months.filter((m) => !m.upcoming && m.balance > 0).map((m) => shortMonth(m.month));
+    const remind = !mine && phone && pl.owed
+      ? `https://wa.me/${phone}?text=${encodeURIComponent(`Hi ${p.name.split(' ')[0]}, just a friendly reminder about ${money(pl.owed, pl.currency)} for ${pl.title} (${joinAnd(owedMonths)}). Thanks!`)}` : '';
+    const ended = pl.state === 'ended';
+    const id = `data-id="${esc(pl.id)}"`;
+    return `<article class="loan plan ${pl.direction}${isLive(pl) ? '' : ' is-settled'}" id="plan-${esc(pl.id)}">
+      <p class="dir">${mine ? 'You pay every month' : 'They pay you every month'}</p>
+      <div class="loan-top">
+        <div>
+          <h3>${esc(pl.title)}</h3>
+          <div class="loan-amt">${moneyHtml(pl.current.amount, pl.currency)}<span class="per"> a month</span></div>
+          <div class="loan-meta">Due on ${esc(dueDayText(pl.current.due_day))} · ${esc(length)}</div>
+        </div>
+        <div class="loan-tags">${tags}</div>
+      </div>
+      ${pl.note ? `<p class="loan-note">${esc(pl.note)}</p>` : ''}
+      ${info ? `<p class="loan-note">${esc(info)}</p>` : ''}
+      ${shown.length ? `<ul class="timeline">${shown.map(row).join('')}</ul>` : ''}
+      ${older.length ? `<details class="settled-group"><summary>${icon('chev')}Earlier months (${older.length})</summary><ul class="timeline">${older.map(row).join('')}</ul></details>` : ''}
+      <div class="loan-actions">
+        ${pl.months.some((m) => m.balance > 0) ? `<button class="btn btn-outline btn-sm" data-act="plan-pay" ${id}>${icon(mine ? 'out' : 'in')}Record payment</button>` : ''}
+        ${remind ? `<a class="btn btn-ghost btn-sm" href="${esc(remind)}" target="_blank" rel="noopener">${icon('wa')}Remind</a>` : ''}
+        <button class="btn btn-ghost btn-sm" data-act="edit-plan" ${id}>${icon('edit')}Edit</button>
+        ${ended ? (pl.end_month ? `<button class="btn btn-ghost btn-sm" data-act="resume-plan" ${id}>${icon('play')}Start again</button>` : '')
+          : `${pl.pause ? `<button class="btn btn-ghost btn-sm" data-act="resume-plan" ${id}>${icon('play')}Resume</button>` : `<button class="btn btn-ghost btn-sm" data-act="pause-plan" ${id}>${icon('pause')}Pause</button>`}
+        <button class="btn btn-ghost btn-sm" data-act="end-plan" ${id}>${icon('stop')}End</button>`}
+        <button class="btn btn-ghost btn-sm" data-act="delete-plan" ${id}>${icon('trash')}Delete</button>
       </div>
     </article>`;
   }
@@ -517,6 +690,184 @@
     $('#quick', form).addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) form.amount.value = fmtNum(+b.dataset.v); });
   }
 
+  // ---------- monthly payment forms ----------
+  const monthOptions = (months, sel) => months.map((m) => `<option value="${m}"${m === sel ? ' selected' : ''}>${esc(monthName(m))}</option>`).join('');
+
+  function planSheet(pl) {
+    const first = state.person.person.name.split(' ')[0];
+    const now = thisMonth();
+    const paidAny = pl?.months.some((m) => m.paid > 0);
+    const cur = pl?.currency || state.lastCurrency;
+    const dir = pl?.direction || 'lent';
+    const day0 = pl?.current.due_day || +today().slice(8);
+    const start0 = pl?.start_month || now;
+    const thisOne = pl?.months.find((m) => m.month === now);
+    const fromMonths = pl ? monthRange(start0 > now ? start0 : now, addMonths(start0 > now ? start0 : now, 12)) : [];
+    const from0 = thisOne?.paid ? addMonths(now, 1) : fromMonths[0];
+    const fixed = !!pl?.payment_count;
+    const form = openSheet(`${head(pl ? 'Edit monthly payment' : 'Monthly payment', pl ? '' : `An amount that repeats every month with ${esc(first)}.`)}
+      ${paidAny ? '' : `<div class="field"><span class="lbl">Which way?</span>
+        <div class="seg seg-full" role="radiogroup" aria-label="Which way">
+          <label><input type="radio" name="direction" value="lent"${dir === 'lent' ? ' checked' : ''}><span>${esc(first)} pays me</span></label>
+          <label><input type="radio" name="direction" value="borrowed"${dir === 'borrowed' ? ' checked' : ''}><span>I pay ${esc(first)}</span></label>
+        </div>
+      </div>`}
+      <div class="field"><label for="f-title">What is it for?</label><input id="f-title" class="input" name="title" maxlength="80" value="${esc(pl?.title)}" placeholder="e.g. Credit card share" autofocus autocomplete="off"></div>
+      <div class="field"><label for="f-amt">Amount each month</label>
+        <div class="money">${paidAny ? `<input class="input" value="${esc(cur)}" disabled aria-label="Currency">` : currencySelect(cur)}<input id="f-amt" class="input big num" name="amount" inputmode="decimal" placeholder="0" value="${pl ? fmtNum(pl.current.amount) : ''}" autocomplete="off"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="f-day">Due on</label><select id="f-day" class="input" name="due_day">${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}"${i + 1 === day0 ? ' selected' : ''}>${i === 30 ? 'Last day of the month' : `${ordinal(i + 1)} of the month`}</option>`).join('')}</select></div>
+        ${paidAny ? '' : `<div class="field"><label for="f-start">First month</label><select id="f-start" class="input" name="start_month">${monthOptions(monthRange(start0 < addMonths(now, -24) ? start0 : addMonths(now, -24), addMonths(now, 12)), start0)}</select></div>`}
+      </div>
+      ${pl ? `<div class="field" id="from-box" hidden><label for="f-from">Use the new amount and day from</label><select id="f-from" class="input" name="from_month">${monthOptions(fromMonths, from0)}<option value="${start0}">The very start (to fix a mistake)</option></select><span class="hint">Months before that stay as they were.${pl.next_change ? ` This replaces the change already planned for ${esc(monthName(pl.next_change.from_month))}, if it comes after.` : ''}</span></div>` : ''}
+      ${pl?.end_month ? '' : `<div class="field"><span class="lbl">For how long?</span>
+        <div class="seg seg-full" role="radiogroup" aria-label="For how long">
+          <label><input type="radio" name="len" value="open"${fixed ? '' : ' checked'}><span>Until I stop it</span></label>
+          <label><input type="radio" name="len" value="fixed"${fixed ? ' checked' : ''}><span>Fixed number</span></label>
+        </div>
+        <label class="count" id="count-box"${fixed ? '' : ' hidden'}><input class="input num" name="payment_count" inputmode="numeric" value="${pl?.payment_count || 12}" autocomplete="off"> months</label>
+      </div>`}
+      <div class="field"><label for="f-note">Note <span class="hint">· optional</span></label><textarea id="f-note" class="input" name="note" maxlength="2000">${esc(pl?.note)}</textarea></div>
+      ${pl ? '' : `<p class="callout" id="preview"></p>`}
+      ${foot(pl ? 'Save' : 'Save monthly payment')}`, async (f) => {
+      const amount = toMinor(f.amount.value);
+      if (!f.title.value.trim()) throw new Error('Say what it is for, e.g. Credit card share.');
+      if (!amount) throw new Error('Enter an amount, e.g. 10000 or 10,000.50');
+      const body = { title: f.title.value, note: f.note.value };
+      const due_day = +f.due_day.value;
+      if (f.len) {
+        const count = f.len.value === 'fixed' ? +f.payment_count.value.replace(/[,\s]/g, '') : null;
+        if (count !== null && (!Number.isInteger(count) || count < 1 || count > 600)) throw new Error('Enter how many months, e.g. 12.');
+        body.payment_count = count;
+      }
+      if (!paidAny) {
+        Object.assign(body, { direction: f.direction.value, currency: f.currency.value, start_month: f.start_month.value });
+        state.lastCurrency = body.currency; localStorage.setItem('lend.currency', body.currency);
+      }
+      if (pl) {
+        if (amount !== pl.current.amount || due_day !== pl.current.due_day) {
+          const start = body.start_month || pl.start_month;
+          Object.assign(body, { amount, due_day, from_month: f.from_month.value === pl.start_month || f.from_month.value < start ? start : f.from_month.value });
+        }
+        await api(`/api/plans/${pl.id}`, { method: 'PATCH', json: body });
+        closeSheet(); toast('Saved');
+      } else {
+        await api('/api/plans', { method: 'POST', json: { ...body, amount, due_day, person_id: state.person.person.id } });
+        closeSheet(); toast('Monthly payment added');
+      }
+      route();
+    });
+    let startTouched = !!pl;
+    const sync = (e) => {
+      if (e?.target.name === 'start_month') startTouched = true;
+      const day = +form.due_day.value;
+      // If this month's due day has already gone, start next month unless told otherwise.
+      if (!startTouched) form.start_month.value = dueDate(now, day) < today() ? addMonths(now, 1) : now;
+      if (form.len) $('#count-box', form).hidden = form.len.value !== 'fixed';
+      if (pl) { $('#from-box', form).hidden = toMinor(form.amount.value) === pl.current.amount && day === pl.current.due_day; return; }
+      const amount = toMinor(form.amount.value);
+      const c = form.currency.value;
+      const start = form.start_month.value;
+      const count = form.len.value === 'fixed' ? +form.payment_count.value || 0 : 0;
+      const last = count ? addMonths(start, count - 1) : '';
+      const due = start <= now ? monthRange(start, last && last < now ? last : now).length : 0;
+      $('#preview', form).innerHTML = [
+        `First one due <b>${esc(fmtDate(dueDate(start, day)))}</b>.`,
+        due > 1 ? `<b>${due} months are already due</b>${amount ? ` (${esc(money(amount * due, c))})` : ''}. Pick a later first month if that’s not right.` : '',
+        count && amount ? `${plural(count, 'payment')}, ${esc(money(amount * count, c))} in all, ending ${esc(monthName(last))}.` : '',
+      ].filter(Boolean).join(' ') + '<br>Don’t add money that is already in a loan here, or it will count twice.';
+    };
+    form.addEventListener('input', sync);
+    form.addEventListener('change', sync);
+    sync();
+  }
+
+  function planPaySheet(pl) {
+    const mine = pl.direction === 'borrowed';
+    const unpaid = pl.months.filter((m) => m.balance > 0);
+    const sel = unpaid[0];
+    if (!sel) return;
+    // The chosen month first, then anything left over goes to the oldest unpaid months.
+    const spread = (month, amount) => {
+      const out = [];
+      for (const m of [...unpaid.filter((x) => x.month === month), ...unpaid.filter((x) => x.month !== month)]) {
+        if (amount <= 0) break;
+        const take = Math.min(amount, m.balance);
+        out.push({ month: m.month, amount: take, full: take === m.balance });
+        amount -= take;
+      }
+      return { out, left: amount };
+    };
+    const form = openSheet(`${head('Record payment', esc(pl.title))}
+      <div class="field"><label for="f-month">For</label><select id="f-month" class="input" name="month">${unpaid.map((m) => `<option value="${m.month}">${esc(monthName(m.month))} — ${esc(money(m.balance, pl.currency))} ${m.upcoming ? '(early)' : 'left'}</option>`).join('')}</select></div>
+      <div class="field"><label for="f-amt">${mine ? 'Amount you paid' : 'Amount received'}</label>
+        <div class="money"><input class="input" value="${esc(pl.currency)}" disabled aria-label="Currency"><input id="f-amt" class="input big num" name="amount" inputmode="decimal" placeholder="0" value="${fmtNum(sel.balance)}" autofocus autocomplete="off"></div>
+        <div class="quick" id="quick"></div>
+      </div>
+      <p class="callout" id="covers"></p>
+      <div class="field"><label for="f-paid">${mine ? 'Date paid' : 'Date received'}</label><input id="f-paid" class="input" type="date" name="paid_on" value="${today()}" max="${today()}"></div>
+      <div class="field"><label for="f-note">Note <span class="hint">· optional</span></label><input id="f-note" class="input" name="note" maxlength="1000" placeholder="e.g. Bank transfer"></div>
+      ${foot('Save payment')}`, async (f) => {
+      const amount = toMinor(f.amount.value);
+      if (!amount) throw new Error('Enter the amount.');
+      const { out, left } = spread(f.month.value, amount);
+      if (left > 0) throw new Error(`That is ${money(left, pl.currency)} more than everything left on this plan.`);
+      await api(`/api/plan-payments?today=${today()}`, { method: 'POST', json: { plan_id: pl.id, paid_on: f.paid_on.value, note: f.note.value, months: out.map(({ month, amount: a }) => ({ month, amount: a })) } });
+      closeSheet(); toast(`${money(amount, pl.currency)} recorded`); route();
+    });
+    const covers = () => {
+      const amount = toMinor(form.amount.value);
+      const { out, left } = spread(form.month.value, amount || 0);
+      const full = out.filter((x) => x.full).map((x) => shortMonth(x.month));
+      const part = out.find((x) => !x.full);
+      $('#covers', form).innerHTML = !amount ? 'Enter the amount.'
+        : left ? 'That is more than everything left on this plan.'
+        : [full.length ? `Pays <b>${esc(joinAnd(full))}</b> in full.` : '', part ? `${full.length ? 'The other ' : ''}${esc(money(part.amount, pl.currency))} goes towards <b>${esc(shortMonth(part.month))}</b>.` : ''].filter(Boolean).join(' ');
+    };
+    const pick = (fill) => {
+      const m = unpaid.find((x) => x.month === form.month.value);
+      if (fill) form.amount.value = fmtNum(m.balance);
+      const opts = [[m.balance, shortMonth(m.month)]];
+      if (!m.upcoming && pl.owed > m.balance) opts.push([pl.owed, 'Everything owed']);
+      $('#quick', form).innerHTML = opts.map(([v, lbl]) => `<button type="button" data-v="${v}">${esc(lbl)} · ${esc(fmtNum(v))}</button>`).join('');
+      covers();
+    };
+    form.month.addEventListener('change', () => pick(true));
+    form.amount.addEventListener('input', covers);
+    $('#quick', form).addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) { form.amount.value = fmtNum(+b.dataset.v); covers(); } });
+    pick(false);
+  }
+
+  // Pause, resume and end all ask one thing: which month.
+  function planMonthSheet(pl, { title, text, label, field, months, sel, button, done }) {
+    openSheet(`${head(title, esc(pl.title))}<p class="sheet-text">${text}</p>
+      <div class="field"><label for="f-month">${label}</label><select id="f-month" class="input" name="month">${monthOptions(months, sel || months[0])}</select></div>
+      ${foot(button)}`, async (f) => {
+      await api(`/api/plans/${pl.id}`, { method: 'PATCH', json: { [field]: f.month.value } });
+      closeSheet(); toast(done); route();
+    });
+  }
+  const latest = (...ms) => ms.filter(Boolean).sort().pop();
+  function pausePlan(pl) {
+    const paid = lastPaidMonth(pl);
+    const from = latest(thisMonth(), pl.start_month, paid && addMonths(paid, 1));
+    planMonthSheet(pl, { title: 'Pause', label: 'Pause from', field: 'pause_from', months: monthRange(from, addMonths(from, 11)), button: 'Pause', done: 'Paused',
+      text: `Nothing new will be due until you resume. Months already owed stay owed.${pl.payment_count ? ' The paused months move to the end, so the number of payments stays the same.' : ''}` });
+  }
+  function resumePlan(pl) {
+    const ended = pl.state === 'ended';
+    const from = latest(thisMonth(), ended ? '' : pl.pause?.from_month);
+    planMonthSheet(pl, { title: ended ? 'Start again' : 'Resume', label: 'Due again from', field: 'resume_from', months: monthRange(from, addMonths(from, 11)), button: ended ? 'Start again' : 'Resume', done: ended ? 'Started again' : 'Resumed',
+      text: 'The months in between are not owed.' });
+  }
+  function endPlan(pl) {
+    const now = thisMonth();
+    const from = latest(pl.start_month, lastPaidMonth(pl));
+    planMonthSheet(pl, { title: 'End', label: 'Last month to pay', field: 'end_month', months: monthRange(from, addMonths(latest(from, now), 12)), sel: latest(from, now), button: 'End it', done: 'End month saved',
+      text: 'Nothing is due after this month. The history stays, and so does anything still unpaid.' });
+  }
+
   // attach files to an existing loan
   function attachSheet(loanId) {
     const form = openSheet(`${head('Attach documents', 'Agreements, receipts, photos.')}${fileField('Files', 'Up to 15 MB each.')}${foot('Upload')}`, async (f, report) => {
@@ -536,11 +887,14 @@
   document.addEventListener('click', (e) => {
     const f = e.target.closest('[data-filter]');
     if (f) { state.filter = f.dataset.filter; document.querySelectorAll('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b === f))); drawPeople(); return; }
+    const mb = e.target.closest('[data-month]');
+    if (mb) { state.month = mb.dataset.month; drawMonth(); return; }
     const a = e.target.closest('[data-act]');
     if (!a) return;
     const id = a.dataset.id;
     const P = state.person;
     const loan = id && P ? P.loans.find((l) => l.id === id) : null;
+    const plan = id ? (state.plans || []).find((x) => x.id === id) : null;
     switch (a.dataset.act) {
       case 'close': closeSheet(); break;
       case 'reload': route(); break;
@@ -549,7 +903,7 @@
       case 'delete-person':
         confirmSheet({
           title: `Delete ${P.person.name}?`,
-          text: `This removes ${esc(P.person.name)} with ${plural(P.loans.length, 'loan')}, every repayment and every attached file. It can't be undone.`,
+          text: `This removes ${esc(P.person.name)} with ${plural(P.loans.length, 'loan')}${P.plans.length ? `, ${plural(P.plans.length, 'monthly payment')}` : ''}, every repayment and every attached file. It can't be undone.`,
           label: 'Delete everything',
           action: async () => { await api(`/api/people/${P.person.id}`, { method: 'DELETE' }); toast('Deleted'); location.hash = '#/'; },
         });
@@ -574,6 +928,44 @@
           action: async () => { await api('/api/repayments', { method: 'POST', json: { loan_id: loan.id, amount: loan.balance, paid_on: today(), note: 'Settled in full' } }); toast('Loan fully repaid'); route(); },
         });
         break;
+      case 'add-plan': planSheet(); break;
+      case 'edit-plan': planSheet(plan); break;
+      case 'plan-pay': planPaySheet(plan); break;
+      case 'pause-plan': pausePlan(plan); break;
+      case 'resume-plan': resumePlan(plan); break;
+      case 'end-plan': endPlan(plan); break;
+      case 'plan-paid': {
+        const m = plan.months.find((x) => x.month === a.dataset.m);
+        confirmSheet({
+          title: `${monthName(m.month)} paid?`,
+          text: `This records <b>${esc(money(m.balance, plan.currency))}</b> ${plan.direction === 'borrowed' ? 'paid by you' : 'received'} today for ${esc(plan.title)}. For a different amount or date, use Record payment.`,
+          label: 'Yes, paid',
+          cls: 'btn-primary',
+          action: async () => { await api(`/api/plan-payments?today=${today()}`, { method: 'POST', json: { plan_id: plan.id, paid_on: today(), months: [{ month: m.month, amount: m.balance }] } }); toast(`${shortMonth(m.month)} paid`); route(); },
+        });
+        break;
+      }
+      case 'delete-plan-payment': {
+        const pl = P.plans.find((x) => x.months.some((m) => m.payments.some((y) => y.id === id)));
+        const r = pl.months.flatMap((m) => m.payments).find((x) => x.id === id);
+        confirmSheet({
+          title: 'Delete this payment?',
+          text: `${esc(money(r.amount, pl.currency))} for ${esc(monthName(r.month))}. That month goes back to unpaid for this amount.`,
+          label: 'Delete payment',
+          action: async () => { await api(`/api/plan-payments/${id}`, { method: 'DELETE' }); toast('Payment deleted'); route(); },
+        });
+        break;
+      }
+      case 'delete-plan': {
+        const n = plan.months.reduce((t, m) => t + m.payments.length, 0);
+        confirmSheet({
+          title: 'Delete this monthly payment?',
+          text: `${esc(plan.title)}, with ${plural(n, 'recorded payment')} and anything still owed on it. It can't be undone. To stop it but keep the history, use End.`,
+          label: 'Delete',
+          action: async () => { await api(`/api/plans/${plan.id}`, { method: 'DELETE' }); toast('Deleted'); route(); },
+        });
+        break;
+      }
       case 'attach': attachSheet(id); break;
       case 'delete-repayment': {
         const r = P.loans.flatMap((l) => l.repayments.map((x) => ({ ...x, currency: l.currency }))).find((x) => x.id === id);
@@ -599,6 +991,13 @@
   });
   document.addEventListener('input', (e) => {
     if (e.target.id === 'q') { state.query = e.target.value; drawPeople(); }
+  });
+
+  // Left open overnight: refresh when it comes back, so a new month or an overdue day shows by itself.
+  let shownOn = today();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || shownOn === today() || sheet.open) return;
+    shownOn = today(); route();
   });
 
   // ---------- install as an app ----------

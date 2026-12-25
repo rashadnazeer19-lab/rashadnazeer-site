@@ -36,6 +36,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
 svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .num { font-variant-numeric: tabular-nums; }
+.nowrap { white-space: nowrap; }
 .wrap { max-width: 880px; margin: 0 auto; padding: 0 20px 80px; }
 
 /* top bar */
@@ -223,6 +224,42 @@ details.settled-group > summary::-webkit-details-marker { display: none; }
 details.settled-group > summary svg { transition: transform .2s; }
 details.settled-group[open] > summary svg { transform: rotate(90deg); }
 
+/* monthly payments */
+.month { margin-top: 20px; background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: 18px 20px 6px; }
+.month .eyebrow { color: var(--emerald); }
+.month-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.month-head h2 { font-size: 24px; margin-top: 6px; }
+.month-nav { display: flex; align-items: center; }
+.month-nav .flip svg { transform: rotate(180deg); }
+.icon-btn[disabled] { opacity: .3; pointer-events: none; }
+.month-sum { color: var(--body); font-size: 15px; margin: 6px 0 12px; }
+.month-sum b { color: var(--ink); }
+.month ul { list-style: none; margin: 0; padding: 0; }
+.month li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line-2); }
+.month li a { flex: 1; min-width: 0; display: block; color: inherit; text-decoration: none; }
+.month li .person-name { display: block; }
+.month li > b { font: 600 17px/1.2 var(--serif); white-space: nowrap; }
+.month li.borrowed > b { color: #8A6420; }
+.month-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 5px; }
+.tick { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--line); background: var(--paper); color: var(--muted); cursor: pointer; }
+.tick:hover { border-color: var(--emerald); color: var(--emerald); }
+.tick.done { background: var(--emerald-50); border-color: transparent; color: var(--emerald); cursor: default; }
+.plan h3 { font-size: 20px; margin-bottom: 6px; }
+.plan .per { font: 500 15px var(--sans); color: var(--muted); }
+.plan .timeline li { align-items: flex-start; }
+.plan .timeline .dot.wait { background: var(--amber-50); color: #8A6420; }
+.plan .timeline .dot.bad { background: var(--red-50); color: var(--red); }
+.plan .timeline .dot.off { background: var(--line-2); color: var(--muted); }
+.plan details.settled-group > summary { font-size: 14px; padding: 12px 0 4px; }
+.plan details .timeline { margin-top: 4px; }
+.pay-line { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 13px; color: var(--muted); margin-top: 4px; }
+.pay-line b { color: var(--body); }
+.callout { background: var(--emerald-50); color: var(--emerald-800); border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 14px; }
+.sheet-text { color: var(--body); margin: -4px 0 16px; }
+.field .count { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+.field .count[hidden], .field[hidden] { display: none; }
+.count .input { width: 96px; }
+
 /* dialog / sheet */
 dialog { border: 0; padding: 0; border-radius: 24px; width: min(520px, calc(100% - 24px)); max-height: calc(100dvh - 40px); background: var(--paper); color: var(--ink); box-shadow: var(--shadow-lg); }
 dialog::backdrop { background: rgba(12,31,25,.45); backdrop-filter: blur(3px); }
@@ -270,10 +307,11 @@ textarea.input { min-height: 80px; resize: vertical; }
   .seg button { flex: 1; }
   .person { padding: 14px; gap: 12px; }
   .loan { padding: 16px; }
+  .month { padding: 16px 16px 4px; }
   .loan-top { flex-direction: column; }
   .loan-tags { justify-content: flex-start; }
   .row { grid-template-columns: 1fr; gap: 0; }
-  .actions .btn { flex: 1 1 calc(50% - 10px); }
+  .actions .btn { flex: 1 1 calc(50% - 5px); padding: 11px 8px; font-size: 14px; gap: 6px; }
   dialog { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 24px 24px 0 0; max-height: 92dvh; }
   dialog[open] { animation: up .3s var(--ease); }
   .sheet-in { padding: 22px 18px calc(22px + env(safe-area-inset-bottom)); }

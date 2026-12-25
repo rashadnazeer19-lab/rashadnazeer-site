@@ -14,7 +14,19 @@
 // POST   /api/documents            multipart: file, loan_id, repayment_id?
 // GET    /api/documents/:id        the file
 // DELETE /api/documents/:id
+// POST   /api/plans                a monthly payment: { person_id, direction, title, currency, amount, due_day, start_month, payment_count?, note? }
+//                                   direction: 'lent' (they pay you) or 'borrowed' (you pay them). Months are 'YYYY-MM'.
+// PATCH  /api/plans/:id            { title?, note?, payment_count?, start_month?, direction?, currency? }
+//                                   { amount, due_day, from_month }  new terms from that month on
+//                                   { pause_from } | { resume_from } | { end_month }
+// DELETE /api/plans/:id            removes its payments too
+// POST   /api/plan-payments        { plan_id, paid_on, note?, months: [{ month, amount }] }  all saved, or none
+// DELETE /api/plan-payments/:id
 // GET    /api/export               full JSON backup (file metadata only)
+//
+// summary and people/:id take ?today=YYYY-MM-DD, the date on the phone, so months open at local midnight.
+
+import { addMonths, buildPlan, changeTerms, misfit, pauseFrom, resumeFrom } from '../../lib/plans.js';
 
 const CURRENCIES = ['LKR', 'USD', 'AED', 'SAR', 'QAR', 'GBP', 'EUR', 'INR', 'AUD', 'CAD', 'SGD'];
 const MAX_FILE = 15 * 1024 * 1024;
@@ -55,6 +67,18 @@ const currency = (v) => {
   if (!CURRENCIES.includes(c)) fail(400, 'Unsupported currency.');
   return c;
 };
+const month = (v, field) => {
+  const s = String(v || '');
+  if (!/^(20|21)\d{2}-(0[1-9]|1[0-2])$/.test(s)) fail(400, `${field} must be a month.`);
+  return s;
+};
+const wholeNumber = (v, min, max, field) => {
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < min || n > max) fail(400, `${field} must be between ${min} and ${max}.`);
+  return n;
+};
+const monthName = (m) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const todayFrom = (url) => date(url.searchParams.get('today'), 'Today') || new Date().toISOString().slice(0, 10);
 const body = async (request) => {
   try { return await request.json(); } catch { fail(400, 'Expected a JSON body.'); }
 };
@@ -72,7 +96,7 @@ async function deleteFiles(env, keys) {
 }
 
 // ---------- handlers ----------
-async function summary(env) {
+async function summary(env, today) {
   const rows = await all(env.DB, `
     SELECT p.id, p.name, p.phone, p.created_at,
            l.currency, l.direction,
@@ -99,10 +123,12 @@ async function summary(env) {
     if (r.next_due && (!nd || r.next_due < nd)) p.next_due[r.direction] = r.next_due;
     p.totals.push({ direction: r.direction, currency: r.currency, principal: r.lent, paid: r.paid, outstanding: r.lent - r.paid });
   }
-  return json({ people: [...people.values()], currencies: CURRENCIES });
+  // Loan totals above are for loans only. Monthly payments travel separately and the page adds them up.
+  const plans = (await loadPlans(env.DB)).map((r) => buildPlan(r, today));
+  return json({ people: [...people.values()], plans, currencies: CURRENCIES });
 }
 
-async function getPerson(env, id) {
+async function getPerson(env, id, today) {
   const person = await mustFind(env.DB, 'people', id, 'Person');
   const loans = await all(env.DB, 'SELECT * FROM loans WHERE person_id = ? ORDER BY lent_on DESC, created_at DESC', id);
   const repayments = await all(env.DB, `SELECT r.* FROM repayments r JOIN loans l ON l.id = r.loan_id WHERE l.person_id = ? ORDER BY r.paid_on DESC, r.created_at DESC`, id);
@@ -113,7 +139,8 @@ async function getPerson(env, id) {
     l.paid = l.repayments.reduce((s, r) => s + r.amount, 0);
     l.balance = l.amount - l.paid;
   }
-  return json({ person, loans, currencies: CURRENCIES });
+  const plans = (await loadPlans(env.DB, 'person_id', id)).map((r) => buildPlan(r, today));
+  return json({ person, loans, plans, currencies: CURRENCIES });
 }
 
 async function createPerson(env, request) {
@@ -140,6 +167,8 @@ async function deletePerson(env, id) {
     env.DB.prepare('DELETE FROM documents WHERE loan_id IN (SELECT id FROM loans WHERE person_id = ?)').bind(id),
     env.DB.prepare('DELETE FROM repayments WHERE loan_id IN (SELECT id FROM loans WHERE person_id = ?)').bind(id),
     env.DB.prepare('DELETE FROM loans WHERE person_id = ?').bind(id),
+    ...['plan_payments', 'plan_pauses', 'plan_terms'].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE plan_id IN (SELECT id FROM plans WHERE person_id = ?)`).bind(id)),
+    env.DB.prepare('DELETE FROM plans WHERE person_id = ?').bind(id),
     env.DB.prepare('DELETE FROM people WHERE id = ?').bind(id),
   ]);
   await deleteFiles(env, keys);
@@ -217,6 +246,143 @@ async function deleteRepayment(env, id) {
   return json({ ok: true });
 }
 
+// ---------- monthly payments ----------
+// Plans with everything lib/plans.js needs: all of them, or those matching one column (person_id or id).
+async function loadPlans(db, column, value) {
+  const where = column ? `WHERE ${column} = ?` : '';
+  const args = column ? [value] : [];
+  const child = (table, order) => all(db, `SELECT * FROM ${table} WHERE plan_id IN (SELECT id FROM plans ${where}) ORDER BY ${order}`, ...args);
+  const [plans, terms, pauses, payments] = await Promise.all([
+    all(db, `SELECT * FROM plans ${where} ORDER BY created_at`, ...args),
+    child('plan_terms', 'from_month'), child('plan_pauses', 'from_month'), child('plan_payments', 'paid_on, created_at'),
+  ]);
+  const of = (rows, id) => rows.filter((r) => r.plan_id === id);
+  return plans.map((plan) => ({ plan, terms: of(terms, plan.id), pauses: of(pauses, plan.id), payments: of(payments, plan.id) }));
+}
+async function mustFindPlan(db, id) {
+  const [record] = await loadPlans(db, 'id', String(id || ''));
+  if (!record) fail(404, 'Monthly payment not found.');
+  return record;
+}
+const paymentCount = (v) => (v == null || v === '' ? null : wholeNumber(v, 1, 600, 'Number of months'));
+const dueDay = (v) => wholeNumber(v, 1, 31, 'Due day');
+const insertTerm = (db, id, t) => db.prepare('INSERT INTO plan_terms (plan_id, from_month, amount, due_day) VALUES (?, ?, ?, ?)').bind(id, t.from_month, t.amount, t.due_day);
+
+async function createPlan(env, request) {
+  const b = await body(request);
+  await mustFind(env.DB, 'people', String(b.person_id || ''), 'Person');
+  const row = {
+    id: crypto.randomUUID(), person_id: String(b.person_id), direction: direction(b.direction), title: text(b.title, 80, 'What it is for', true),
+    currency: currency(b.currency), start_month: month(b.start_month, 'First month'), payment_count: paymentCount(b.payment_count), note: text(b.note, 2000, 'Note'),
+  };
+  const term = { from_month: row.start_month, amount: amount(b.amount), due_day: dueDay(b.due_day) };
+  await env.DB.batch([
+    env.DB.prepare('INSERT INTO plans (id, person_id, direction, title, currency, start_month, payment_count, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(row.id, row.person_id, row.direction, row.title, row.currency, row.start_month, row.payment_count, row.note),
+    insertTerm(env.DB, row.id, term),
+  ]);
+  return json(row, 201);
+}
+
+async function updatePlan(env, id, request) {
+  const record = await mustFindPlan(env.DB, id);
+  const b = await body(request);
+  const plan = { ...record.plan };
+  let { terms, pauses } = record;
+
+  if ('title' in b) plan.title = text(b.title, 80, 'What it is for', true);
+  if ('note' in b) plan.note = text(b.note, 2000, 'Note');
+  if ('direction' in b) plan.direction = direction(b.direction);
+  if ('currency' in b) plan.currency = currency(b.currency);
+  if (record.payments.length && (plan.direction !== record.plan.direction || plan.currency !== record.plan.currency)) {
+    fail(400, 'The currency and direction can’t change once a payment is recorded.');
+  }
+  if ('payment_count' in b) plan.payment_count = paymentCount(b.payment_count);
+  if ('start_month' in b) plan.start_month = month(b.start_month, 'First month');
+  if ('amount' in b || 'due_day' in b) {
+    const from = month(b.from_month, 'The month the change starts');
+    // From the first month means correcting the whole plan, so nothing older is kept.
+    terms = changeTerms(from <= plan.start_month ? [] : terms, from, amount(b.amount), dueDay(b.due_day));
+  }
+  if ('end_month' in b) {
+    plan.end_month = month(b.end_month, 'Last month');
+  }
+  if ('pause_from' in b) {
+    const from = month(b.pause_from, 'Pause month');
+    if (from < plan.start_month) fail(400, 'It can’t be paused before it starts.');
+    pauses = pauseFrom(pauses, from);
+  }
+  if ('resume_from' in b) {
+    const from = month(b.resume_from, 'Resume month');
+    pauses = resumeFrom(pauses, from);
+    // Starting again after it was ended: the months in between were never owed.
+    if (plan.end_month) {
+      const gap = addMonths(plan.end_month, 1);
+      if (gap < from) pauses = resumeFrom(pauseFrom(pauses, gap), from);
+      plan.end_month = null;
+    }
+  }
+
+  if (plan.end_month && plan.end_month < plan.start_month) fail(400, 'It can’t end before it starts. Delete it instead.');
+  const bad = misfit({ plan, terms, pauses, payments: record.payments });
+  if (bad) {
+    fail(400, bad.why === 'over'
+      ? `${monthName(bad.month)} already has more than that paid. Start the change from a later month, or delete that payment first.`
+      : `${monthName(bad.month)} already has a payment, so it has to stay in the plan. Pick a later month, or delete that payment first.`);
+  }
+
+  await env.DB.batch([
+    env.DB.prepare('UPDATE plans SET title = ?, note = ?, direction = ?, currency = ?, start_month = ?, payment_count = ?, end_month = ? WHERE id = ?')
+      .bind(plan.title, plan.note, plan.direction, plan.currency, plan.start_month, plan.payment_count, plan.end_month, id),
+    env.DB.prepare('DELETE FROM plan_terms WHERE plan_id = ?').bind(id),
+    ...terms.map((t) => insertTerm(env.DB, id, t)),
+    env.DB.prepare('DELETE FROM plan_pauses WHERE plan_id = ?').bind(id),
+    ...pauses.map((p) => env.DB.prepare('INSERT INTO plan_pauses (plan_id, from_month, to_month) VALUES (?, ?, ?)').bind(id, p.from_month, p.to_month)),
+  ]);
+  return json(plan);
+}
+
+async function deletePlan(env, id) {
+  await mustFindPlan(env.DB, id);
+  await env.DB.batch([
+    ...['plan_payments', 'plan_pauses', 'plan_terms'].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE plan_id = ?`).bind(id)),
+    env.DB.prepare('DELETE FROM plans WHERE id = ?').bind(id),
+  ]);
+  return json({ ok: true });
+}
+
+async function createPlanPayment(env, request) {
+  const b = await body(request);
+  const record = await mustFindPlan(env.DB, b.plan_id);
+  const paid_on = date(b.paid_on, 'Date paid', true);
+  const note = text(b.note, 1000, 'Note');
+  if (!Array.isArray(b.months) || !b.months.length || b.months.length > 200) fail(400, 'Choose which month this pays.');
+  const built = buildPlan(record, todayFrom(new URL(request.url)));
+  const rows = b.months.map((x) => {
+    const m = built.months.find((y) => y.month === String(x?.month || ''));
+    if (!m) fail(400, 'That month is not part of this plan.');
+    return { id: crypto.randomUUID(), month: m.month, amount: amount(x.amount), due: m.amount };
+  });
+  // The check runs inside each insert: if a month is already covered the amount becomes NULL, the insert fails,
+  // and the whole batch is undone. So a double tap or a repeated request can never pay a month twice.
+  try {
+    await env.DB.batch(rows.map((r) => env.DB.prepare(`
+      INSERT INTO plan_payments (id, plan_id, month, amount, paid_on, note)
+      VALUES (?, ?, ?, CASE WHEN ? - (SELECT COALESCE(SUM(amount), 0) FROM plan_payments WHERE plan_id = ? AND month = ?) >= ? THEN ? END, ?, ?)`)
+      .bind(r.id, b.plan_id, r.month, r.due, b.plan_id, r.month, r.amount, r.amount, paid_on, note)));
+  } catch (e) {
+    if (/NOT NULL constraint failed: plan_payments\.amount/.test(String(e?.message))) fail(400, 'That is more than what is left for that month. It may already be recorded.');
+    throw e;
+  }
+  return json({ payments: rows.map((r) => ({ id: r.id, month: r.month, amount: r.amount })) }, 201);
+}
+
+async function deletePlanPayment(env, id) {
+  await mustFind(env.DB, 'plan_payments', id, 'Payment');
+  await env.DB.prepare('DELETE FROM plan_payments WHERE id = ?').bind(id).run();
+  return json({ ok: true });
+}
+
 async function uploadDocument(env, request) {
   let form;
   try { form = await request.formData(); } catch { fail(400, 'Expected a file upload.'); }
@@ -265,14 +431,18 @@ async function deleteDocument(env, id) {
 }
 
 async function exportAll(env) {
-  const [people, loans, repayments, documents] = await Promise.all([
+  const [people, loans, repayments, documents, plans, plan_terms, plan_pauses, plan_payments] = await Promise.all([
     all(env.DB, 'SELECT * FROM people ORDER BY created_at'),
     all(env.DB, 'SELECT * FROM loans ORDER BY lent_on'),
     all(env.DB, 'SELECT * FROM repayments ORDER BY paid_on'),
     all(env.DB, 'SELECT id, loan_id, repayment_id, filename, content_type, size, created_at FROM documents ORDER BY created_at'),
+    all(env.DB, 'SELECT * FROM plans ORDER BY created_at'),
+    all(env.DB, 'SELECT * FROM plan_terms ORDER BY plan_id, from_month'),
+    all(env.DB, 'SELECT * FROM plan_pauses ORDER BY plan_id, from_month'),
+    all(env.DB, 'SELECT * FROM plan_payments ORDER BY paid_on'),
   ]);
   const stamp = new Date().toISOString().slice(0, 10);
-  return new Response(JSON.stringify({ exported_at: new Date().toISOString(), note: 'Amounts are in minor units (divide by 100).', people, loans, repayments, documents }, null, 2), {
+  return new Response(JSON.stringify({ exported_at: new Date().toISOString(), note: 'Amounts are in minor units (divide by 100).', people, loans, repayments, documents, plans, plan_terms, plan_pauses, plan_payments }, null, 2), {
     headers: { 'Content-Type': 'application/json', 'Content-Disposition': `attachment; filename="lend-backup-${stamp}.json"`, 'Cache-Control': 'no-store' },
   });
 }
@@ -289,11 +459,11 @@ export async function onRequest({ request, env, params }) {
       const origin = request.headers.get('Origin');
       if (origin && origin !== url.origin) fail(403, 'Cross-site request blocked.');
     }
-    if (resource === 'summary' && !id && m === 'GET') return await summary(env);
+    if (resource === 'summary' && !id && m === 'GET') return await summary(env, todayFrom(url));
     if (resource === 'export' && !id && m === 'GET') return await exportAll(env);
     if (resource === 'people') {
       if (!id && m === 'POST') return await createPerson(env, request);
-      if (id && m === 'GET') return await getPerson(env, id);
+      if (id && m === 'GET') return await getPerson(env, id, todayFrom(url));
       if (id && m === 'PATCH') return await updatePerson(env, id, request);
       if (id && m === 'DELETE') return await deletePerson(env, id);
     }
@@ -305,6 +475,15 @@ export async function onRequest({ request, env, params }) {
     if (resource === 'repayments') {
       if (!id && m === 'POST') return await createRepayment(env, request);
       if (id && m === 'DELETE') return await deleteRepayment(env, id);
+    }
+    if (resource === 'plans') {
+      if (!id && m === 'POST') return await createPlan(env, request);
+      if (id && m === 'PATCH') return await updatePlan(env, id, request);
+      if (id && m === 'DELETE') return await deletePlan(env, id);
+    }
+    if (resource === 'plan-payments') {
+      if (!id && m === 'POST') return await createPlanPayment(env, request);
+      if (id && m === 'DELETE') return await deletePlanPayment(env, id);
     }
     if (resource === 'documents') {
       if (!id && m === 'POST') return await uploadDocument(env, request);

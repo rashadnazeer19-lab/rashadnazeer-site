@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "wrangler d1 migrations apply lend --local && wrangler pages dev",
     "db:migrate": "wrangler d1 migrations apply lend --remote",
+    "test": "node --test",
     "deploy": "wrangler pages deploy --branch main --commit-dirty=true"
   },
   "devDependencies": {
